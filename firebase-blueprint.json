@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated partner or executive profile stored privately per user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "partnerPersona": {
+          "type": "string",
+          "enum": ["Pedro Guerrero-Davidson", "Belinda Nanez"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "partnerPersona", "createdAt", "updatedAt"]
+    },
+    "GovernanceWorkspace": {
+      "title": "GovernanceWorkspace",
+      "description": "Root ROLLERO Assets LLC portfolio governance workspace holding access boundaries and charter metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "allowedEmails": { "type": "array", "description": "Bounded list (max 10) of verified partner emails allowed to access this workspace." },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "ownerUid", "ownerEmail", "allowedEmails", "seeded", "createdAt", "updatedAt"]
+    },
+    "PortfolioEntity": {
+      "title": "PortfolioEntity",
+      "description": "Operating LLC / division record (ENT-001 through ENT-020) governed under ROLLERO Assets LLC.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^ENT-[0-9]{3}$" },
+        "index": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "allowedEmails": { "type": "array" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "productDescription": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "platform": { "type": "string", "enum": ["Web", "Web / iOS", "Web / iOS / Android", "Cloud API / SDK", "Desktop / Edge"] },
+        "stagingEnvironment": { "type": "string", "enum": ["Local / Dev", "Preview / Staging", "Beta Channel", "Live Production"] },
+        "externalPlatforms": { "type": "array", "description": "Bounded list (max 10) of external dev, hosting, and beta distribution platforms used." },
+        "stage": {
+          "type": "string",
+          "enum": ["Seed / Charter", "Alpha / Build", "Beta / Pilot", "Production", "Maintenance"]
+        },
+        "standing": { "type": "string", "enum": ["Nominal", "Review Due", "Gate Blocked"] },
+        "leadPartner": { "type": "string", "enum": ["Pedro Guerrero-Davidson", "Belinda Nanez"] },
+        "monthlyBudgetUsd": { "type": "number" },
+        "omniFlowRole": { "type": "string", "enum": ["Orchestration Core", "Consumer", "Optional / Planned"] },
+        "sharedDependencies": { "type": "array" },
+        "ipAssigned": { "type": "boolean" },
+        "domainCustodyVerified": { "type": "boolean" },
+        "ossLicenseAudited": { "type": "boolean" },
+        "targetMilestone": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "blockerSummary": { "type": "string", "maxLength": 320 },
+        "lastReviewed": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "gateCriteria": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "index",
+        "ownerUid",
+        "allowedEmails",
+        "name",
+        "productDescription",
+        "platform",
+        "stagingEnvironment",
+        "externalPlatforms",
+        "stage",
+        "standing",
+        "leadPartner",
+        "monthlyBudgetUsd",
+        "omniFlowRole",
+        "sharedDependencies",
+        "ipAssigned",
+        "domainCustodyVerified",
+        "ossLicenseAudited",
+        "targetMilestone",
+        "blockerSummary",
+        "lastReviewed",
+        "gateCriteria",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DaviSubmodule": {
+      "title": "DaviSubmodule",
+      "description": "One of the six core Davi Ecosystem modules owned by Davidson AI LLC (ENT-001).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^DAVI-[0-9]{2}$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "allowedEmails": { "type": "array" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "stage": {
+          "type": "string",
+          "enum": ["Seed / Charter", "Alpha / Build", "Beta / Pilot", "Production", "Maintenance"]
+        },
+        "standing": { "type": "string", "enum": ["Nominal", "Review Due", "Gate Blocked"] },
+        "complianceVerified": { "type": "boolean" },
+        "ownerLead": { "type": "string", "enum": ["Pedro Guerrero-Davidson", "Belinda Nanez"] },
+        "lastUpdated": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "allowedEmails",
+        "name",
+        "scope",
+        "stage",
+        "standing",
+        "complianceVerified",
+        "ownerLead",
+        "lastUpdated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StageGateRequest": {
+      "title": "StageGateRequest",
+      "description": "Formal request to promote an operating entity from one lifecycle stage to the next.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "allowedEmails": { "type": "array" },
+        "entityId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^ENT-[0-9]{3}$" },
+        "fromStage": {
+          "type": "string",
+          "enum": ["Seed / Charter", "Alpha / Build", "Beta / Pilot", "Production", "Maintenance"]
+        },
+        "toStage": {
+          "type": "string",
+          "enum": ["Seed / Charter", "Alpha / Build", "Beta / Pilot", "Production", "Maintenance"]
+        },
+        "requestedBy": { "type": "string", "enum": ["Pedro Guerrero-Davidson", "Belinda Nanez"] },
+        "requestedDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "rationale": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["Pending Review", "Approved", "Remediation Required"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "allowedEmails",
+        "entityId",
+        "fromStage",
+        "toStage",
+        "requestedBy",
+        "requestedDate",
+        "rationale",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PartnerResolution": {
+      "title": "PartnerResolution",
+      "description": "Managing partner governance resolution under Section 2.1 of the Umbrella Partnership Agreement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "allowedEmails": { "type": "array" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sectionRef": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "proposedBy": { "type": "string", "enum": ["Pedro Guerrero-Davidson", "Belinda Nanez"] },
+        "date": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "capitalImpactUsd": { "type": "number" },
+        "pedroApproved": { "type": "boolean" },
+        "belindaApproved": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Pending Co-Signature", "Ratified"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "allowedEmails",
+        "title",
+        "sectionRef",
+        "proposedBy",
+        "date",
+        "capitalImpactUsd",
+        "pedroApproved",
+        "belindaApproved",
+        "status",
+        "summary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditEvent": {
+      "title": "AuditEvent",
+      "description": "Immutable append-only governance audit log entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "allowedEmails": { "type": "array" },
+        "timestamp": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "actor": { "type": "string", "enum": ["Pedro Guerrero-Davidson", "Belinda Nanez"] },
+        "module": {
+          "type": "string",
+          "enum": ["overview", "portfolio", "stage-gates", "shared-platforms", "ip-compliance", "capital-partners", "financials", "audit-trail"]
+        },
+        "entityId": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "allowedEmails",
+        "timestamp",
+        "actor",
+        "module",
+        "entityId",
+        "action",
+        "detail",
+        "createdAt"
+      ]
+    },
+    "FinancialEntry": {
+      "title": "FinancialEntry",
+      "description": "Sales revenue and operating/COGS expense ledger entry for launched ROLLERO software products.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "allowedEmails": { "type": "array" },
+        "entityId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^ENT-[0-9]{3}$" },
+        "type": { "type": "string", "enum": ["Sale", "Expense"] },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Subscription Revenue",
+            "Enterprise License",
+            "Usage / API Metering",
+            "Cloud & AI Inference",
+            "Engineering & R&D",
+            "Sales & Marketing",
+            "Compliance & Security"
+          ]
+        },
+        "period": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$" },
+        "amountUsd": { "type": "number" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "recordedBy": { "type": "string", "enum": ["Pedro Guerrero-Davidson", "Belinda Nanez"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "allowedEmails",
+        "entityId",
+        "type",
+        "category",
+        "period",
+        "amountUsd",
+        "description",
+        "recordedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile per authenticated partner."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/GovernanceWorkspace" },
+      "description": "Governance workspace root document storing ownerUid and allowedEmails."
+    },
+    "/workspaces/{workspaceId}/entities/{entityId}": {
+      "schema": { "$ref": "#/entities/PortfolioEntity" },
+      "description": "All 20 operating LLCs (ENT-001 to ENT-020) under a governance workspace."
+    },
+    "/workspaces/{workspaceId}/daviModules/{moduleId}": {
+      "schema": { "$ref": "#/entities/DaviSubmodule" },
+      "description": "The 6 Davi Ecosystem modules under ENT-001 Davidson AI LLC."
+    },
+    "/workspaces/{workspaceId}/stageGateRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/StageGateRequest" },
+      "description": "Stage-gate promotion requests across development stages."
+    },
+    "/workspaces/{workspaceId}/partnerResolutions/{resolutionId}": {
+      "schema": { "$ref": "#/entities/PartnerResolution" },
+      "description": "Managing partner resolutions and co-signature state."
+    },
+    "/workspaces/{workspaceId}/financialEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/FinancialEntry" },
+      "description": "Launched product sales and expense transactions feeding P&L statements and analytics."
+    },
+    "/workspaces/{workspaceId}/auditEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AuditEvent" },
+      "description": "Append-only governance audit trail events."
+    }
+  }
+}

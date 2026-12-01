@@ -1,0 +1,8 @@
+{
+  "name": "ROLLERO OS",
+  "description": "Executive portfolio governance, stage-gate oversight, IP assignment, and shared infrastructure management for ROLLERO Assets LLC (ENT-001 through ENT-020).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

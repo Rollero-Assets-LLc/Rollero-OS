@@ -1,0 +1,362 @@
+import { useState } from 'react';
+import { AuditTrailModule } from './components/AuditTrailModule';
+import { AuthGate } from './components/AuthGate';
+import { CapitalPartnersModule } from './components/CapitalPartnersModule';
+import { CharterModal } from './components/CharterModal';
+import { EntityInspectorDrawer } from './components/EntityInspectorDrawer';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { FinancialsModule } from './components/FinancialsModule';
+import { IpComplianceModule } from './components/IpComplianceModule';
+import { PublicSiteShell } from './components/marketing/PublicSiteShell';
+import { OverviewModule } from './components/OverviewModule';
+import { PortfolioRegistryModule } from './components/PortfolioRegistryModule';
+import { SharedPlatformsModule } from './components/SharedPlatformsModule';
+import { Sidebar } from './components/Sidebar';
+import { StageGateModule } from './components/StageGateModule';
+import { TopBar } from './components/TopBar';
+import {
+  FirebaseGovernanceProvider,
+  useFirebaseGovernance,
+} from './context/FirebaseGovernanceContext';
+import { GovernanceModuleId, LifecycleStage, PortfolioEntity } from './types/governance';
+
+function downloadCsv(filename: string, headers: string[], rows: string[][]) {
+  const escape = (val: string) => `"${val.replace(/"/g, '""')}"`;
+  const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join(
+    '\n'
+  );
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function GovernanceShell() {
+  const {
+    user,
+    authReady,
+    loadingData,
+    authError,
+    workspace,
+    activePartner,
+    entities,
+    daviModules,
+    stageGateRequests,
+    resolutions,
+    financialEntries,
+    auditEvents,
+    signInWithGoogle,
+    signOutUser,
+    switchPartnerPersona,
+    updateEntity,
+    updateDaviModule,
+    submitStageGateRequest,
+    decideStageGateRequest,
+    proposeResolution,
+    signResolution,
+    recordFinancialEntry,
+    removeFinancialEntry,
+    updateAllowedEmails,
+    resetBaseline,
+  } = useFirebaseGovernance();
+
+  const [activeModule, setActiveModule] = useState<GovernanceModuleId>('overview');
+  const [portfolioStageFilter, setPortfolioStageFilter] = useState<LifecycleStage | 'All'>('All');
+  const [inspectedEntityId, setInspectedEntityId] = useState<string | null>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [charterModalOpen, setCharterModalOpen] = useState(false);
+  const [activeSurface, setActiveSurface] = useState<'public' | 'portal'>('public');
+
+  if (activeSurface === 'public') {
+    return (
+      <PublicSiteShell
+        isSignedIn={Boolean(user)}
+        onOpenPortal={() => setActiveSurface('portal')}
+        onSignOut={user ? signOutUser : undefined}
+      />
+    );
+  }
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="text-sm text-slate-500">Initializing ROLLERO OS Partner Portal...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AuthGate
+        onSignIn={signInWithGoogle}
+        error={authError}
+        onBackToSite={() => setActiveSurface('public')}
+      />
+    );
+  }
+
+  const inspectedEntity = entities.find((e) => e.id === inspectedEntityId) ?? null;
+  const pendingGateCount = stageGateRequests.filter((r) => r.status === 'Pending Review').length;
+  const flaggedEntityCount = entities.filter(
+    (e) => e.standing !== 'Nominal' || !e.ipAssigned || !e.domainCustodyVerified
+  ).length;
+
+  function handleNavigateModule(module: GovernanceModuleId, stageFilter?: LifecycleStage | 'All') {
+    if (stageFilter !== undefined) {
+      setPortfolioStageFilter(stageFilter);
+    } else if (module === 'portfolio') {
+      setPortfolioStageFilter('All');
+    }
+    setActiveModule(module);
+  }
+
+  function handleExportRegisterCsv() {
+    const headers = [
+      'Entity ID',
+      'Operating LLC',
+      'Product / Description',
+      'Target Platform',
+      'Staging Environment',
+      'External Platforms',
+      'Lifecycle Stage',
+      'Standing',
+      'Lead Partner',
+      'Monthly Budget USD',
+      'IP Assigned',
+      'Domain Custody',
+      'OSS Audited',
+      'Last Reviewed',
+    ];
+    const rows = entities.map((e) => [
+      e.id,
+      e.name,
+      e.productDescription,
+      e.platform,
+      e.stagingEnvironment,
+      e.externalPlatforms.join('; '),
+      e.stage,
+      e.standing,
+      e.leadPartner,
+      String(e.monthlyBudgetUsd),
+      String(e.ipAssigned),
+      String(e.domainCustodyVerified),
+      String(e.ossLicenseAudited),
+      e.lastReviewed,
+    ]);
+    downloadCsv('ROLLERO_Portfolio_Register.csv', headers, rows);
+  }
+
+  function handleExportAuditCsv() {
+    const headers = ['ID', 'Timestamp', 'Actor', 'Module', 'Entity ID', 'Action', 'Detail'];
+    const rows = auditEvents.map((ev) => [
+      ev.id,
+      ev.timestamp,
+      ev.actor,
+      ev.module,
+      ev.entityId,
+      ev.action,
+      ev.detail,
+    ]);
+    downloadCsv('ROLLERO_Governance_Audit_Trail.csv', headers, rows);
+  }
+
+  async function handleToggleComplianceField(
+    entity: PortfolioEntity,
+    field: 'ipAssigned' | 'domainCustodyVerified' | 'ossLicenseAudited'
+  ) {
+    const nextVal = !entity[field];
+    const patch: Partial<PortfolioEntity> = { [field]: nextVal };
+    if (field === 'ipAssigned') {
+      patch.gateCriteria = { ...entity.gateCriteria, ipAssignmentSigned: nextVal };
+      if (nextVal && entity.standing === 'Gate Blocked' && !entity.blockerSummary?.includes('audit')) {
+        patch.standing = 'Nominal';
+        patch.blockerSummary = null;
+      }
+    }
+    await updateEntity(entity.id, patch, {
+      module: 'ip-compliance',
+      action: 'Compliance Custody Updated',
+      detail: `${entity.name} (${entity.id}) ${field} set to ${nextVal}.`,
+    });
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex">
+      <Sidebar
+        activeModule={activeModule}
+        onSelectModule={(mod) => handleNavigateModule(mod)}
+        activePartner={activePartner}
+        onSwitchPartner={switchPartnerPersona}
+        userEmail={user.email ?? 'Partner'}
+        onSignOut={async () => {
+          await signOutUser();
+          setActiveSurface('public');
+        }}
+        onOpenPublicSite={() => setActiveSurface('public')}
+        pendingGateCount={pendingGateCount}
+        flaggedEntityCount={flaggedEntityCount}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
+      />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <TopBar
+          activeModule={activeModule}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
+          onOpenCharterModal={() => setCharterModalOpen(true)}
+          onExportCsv={handleExportRegisterCsv}
+          onResetDemoState={resetBaseline}
+        />
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+          {loadingData ? (
+            <div className="space-y-6" aria-label="Loading governance records">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((n) => (
+                  <div
+                    key={n}
+                    className="h-28 bg-white border border-slate-200 rounded-lg animate-pulse"
+                  />
+                ))}
+              </div>
+              <div className="h-72 bg-white border border-slate-200 rounded-lg animate-pulse" />
+            </div>
+          ) : (
+            <>
+              {activeModule === 'overview' && (
+                <OverviewModule
+                  entities={entities}
+                  daviModules={daviModules}
+                  stageGateRequests={stageGateRequests}
+                  onNavigateModule={handleNavigateModule}
+                  onInspectEntity={(id) => setInspectedEntityId(id)}
+                />
+              )}
+
+              {activeModule === 'portfolio' && (
+                <PortfolioRegistryModule
+                  key={portfolioStageFilter}
+                  entities={entities}
+                  initialStageFilter={portfolioStageFilter}
+                  onInspectEntity={(id) => setInspectedEntityId(id)}
+                />
+              )}
+
+              {activeModule === 'stage-gates' && (
+                <StageGateModule
+                  entities={entities}
+                  requests={stageGateRequests}
+                  onInspectEntity={(id) => setInspectedEntityId(id)}
+                  onDecideRequest={decideStageGateRequest}
+                  onSubmitRequest={submitStageGateRequest}
+                />
+              )}
+
+              {activeModule === 'shared-platforms' && (
+                <SharedPlatformsModule
+                  entities={entities}
+                  daviModules={daviModules}
+                  onInspectEntity={(id) => setInspectedEntityId(id)}
+                  onUpdateDaviModule={updateDaviModule}
+                  onToggleOmniFlowAlignment={async (entity) => {
+                    const nextAligned = !entity.gateCriteria.omniFlowAligned;
+                    await updateEntity(
+                      entity.id,
+                      {
+                        gateCriteria: { ...entity.gateCriteria, omniFlowAligned: nextAligned },
+                      },
+                      {
+                        module: 'shared-platforms',
+                        action: 'OmniFlow Alignment Updated',
+                        detail: `${entity.name} (${entity.id}) OmniFlow AI Engine alignment marked ${
+                          nextAligned ? 'Aligned' : 'Pending'
+                        }.`,
+                      }
+                    );
+                  }}
+                />
+              )}
+
+              {activeModule === 'ip-compliance' && (
+                <IpComplianceModule
+                  entities={entities}
+                  onToggleComplianceField={handleToggleComplianceField}
+                  onOpenCharterModal={() => setCharterModalOpen(true)}
+                  onInspectEntity={(id) => setInspectedEntityId(id)}
+                />
+              )}
+
+              {activeModule === 'capital-partners' && (
+                <CapitalPartnersModule
+                  entities={entities}
+                  resolutions={resolutions}
+                  activePartner={activePartner}
+                  allowedEmails={workspace?.allowedEmails ?? []}
+                  ownerEmail={workspace?.ownerEmail ?? user.email ?? ''}
+                  onUpdateBudget={async (entity, nextBudget) => {
+                    await updateEntity(
+                      entity.id,
+                      { monthlyBudgetUsd: nextBudget },
+                      {
+                        module: 'capital-partners',
+                        action: 'Capital Allocation Adjusted',
+                        detail: `Updated ${entity.name} (${entity.id}) monthly cap to $${nextBudget.toLocaleString()}.`,
+                      }
+                    );
+                  }}
+                  onProposeResolution={proposeResolution}
+                  onSignResolution={signResolution}
+                  onUpdateAllowedEmails={updateAllowedEmails}
+                />
+              )}
+
+              {activeModule === 'financials' && (
+                <FinancialsModule
+                  entities={entities}
+                  entries={financialEntries}
+                  activePartner={activePartner}
+                  onRecordEntry={recordFinancialEntry}
+                  onDeleteEntry={removeFinancialEntry}
+                  onExportStatementCsv={downloadCsv}
+                  onInspectEntity={(id) => setInspectedEntityId(id)}
+                />
+              )}
+
+              {activeModule === 'audit-trail' && (
+                <AuditTrailModule events={auditEvents} onExportAuditCsv={handleExportAuditCsv} />
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      <EntityInspectorDrawer
+        entity={inspectedEntity}
+        daviModules={daviModules}
+        onClose={() => setInspectedEntityId(null)}
+        onSaveEntity={async (entityId, patch, action, detail) => {
+          await updateEntity(entityId, patch, {
+            module: 'portfolio',
+            action,
+            detail,
+          });
+        }}
+      />
+
+      <CharterModal open={charterModalOpen} onClose={() => setCharterModalOpen(false)} />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <FirebaseGovernanceProvider>
+        <GovernanceShell />
+      </FirebaseGovernanceProvider>
+    </ErrorBoundary>
+  );
+}
