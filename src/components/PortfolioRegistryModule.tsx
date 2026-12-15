@@ -66,8 +66,8 @@ export function PortfolioRegistryModule({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by Entity ID, LLC name, or external platform (TestFlight, Vercel)..."
-              aria-label="Search portfolio entities"
+              placeholder="Search products, divisions, or platforms..."
+              aria-label="Search software products"
               className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-2 focus:outline-blue-700"
             />
           </div>
@@ -79,7 +79,7 @@ export function PortfolioRegistryModule({
               onChange={(e) => setPlatformFilter(e.target.value as PlatformTarget | 'All')}
               className="px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-md text-slate-700"
             >
-              <option value="All">All Target Platforms</option>
+              <option value="All">All Device Targets</option>
               {TARGET_PLATFORMS.map((p) => (
                 <option key={p} value={p}>
                   {p}
@@ -88,12 +88,12 @@ export function PortfolioRegistryModule({
             </select>
 
             <select
-              aria-label="Filter by external platform"
+              aria-label="Filter by hosting platform"
               value={externalPlatformFilter}
               onChange={(e) => setExternalPlatformFilter(e.target.value)}
               className="px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-md text-slate-700"
             >
-              <option value="All">All Dev & Hosting Platforms</option>
+              <option value="All">All Hosting Tools</option>
               {EXTERNAL_PLATFORM_OPTIONS.map((p) => (
                 <option key={p} value={p}>
                   {p}
@@ -176,51 +176,56 @@ export function PortfolioRegistryModule({
                   </td>
                 </tr>
               ) : (
-                filtered.map((entity) => (
-                  <tr
-                    key={entity.id}
-                    onClick={() => onInspectEntity(entity.id)}
-                    className="hover:bg-slate-50 transition-colors duration-100 cursor-pointer"
-                  >
-                    <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap tabular-nums">
-                      {entity.id}
-                    </td>
-                    <td className="py-3 px-4 min-w-[230px]">
-                      <div className="font-medium text-slate-900">{entity.name}</div>
-                      <div className="text-xs text-slate-500 line-clamp-1">
-                        {entity.productDescription}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-xs whitespace-nowrap">
-                      <div className="font-medium text-slate-800">{entity.platform}</div>
-                      <div className="text-slate-500">{entity.stagingEnvironment}</div>
-                    </td>
-                    <td className="py-3 px-4 text-xs text-slate-600 min-w-[200px]">
-                      {entity.externalPlatforms.join(' · ')}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <StageLabel stage={entity.stage} />
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <StandingIndicator standing={entity.standing} />
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
-                      ${entity.monthlyBudgetUsd.toLocaleString()}
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onInspectEntity(entity.id);
-                        }}
-                        className="text-xs font-medium text-blue-700 hover:text-blue-800"
-                      >
-                        Govern
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                filtered.map((entity) => {
+                  const isCancelled = entity.stage === 'Cancelled / Archived';
+                  return (
+                    <tr
+                      key={entity.id}
+                      onClick={() => onInspectEntity(entity.id)}
+                      className={`transition-colors duration-100 cursor-pointer ${
+                        isCancelled ? 'bg-slate-50/70 opacity-75 hover:opacity-100' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap tabular-nums">
+                        {entity.id}
+                      </td>
+                      <td className="py-3 px-4 min-w-[230px]">
+                        <div className="font-medium text-slate-900">{entity.name}</div>
+                        <div className="text-xs text-slate-500 line-clamp-1">
+                          {entity.productDescription}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-xs whitespace-nowrap">
+                        <div className="font-medium text-slate-800">{entity.platform}</div>
+                        <div className="text-slate-500">{entity.stagingEnvironment}</div>
+                      </td>
+                      <td className="py-3 px-4 text-xs text-slate-600 min-w-[200px]">
+                        {entity.externalPlatforms.join(' · ')}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <StageLabel stage={entity.stage} />
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <StandingIndicator standing={entity.standing} />
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
+                        ${entity.monthlyBudgetUsd.toLocaleString()}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onInspectEntity(entity.id);
+                          }}
+                          className="text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
+                        >
+                          Open Details
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

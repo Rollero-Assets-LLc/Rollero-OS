@@ -1,7 +1,13 @@
 import { FormEvent, useState } from 'react';
-import { ArrowRight, CheckCircle2, Plus, RotateCcw } from 'lucide-react';
-import { LIFECYCLE_STAGES } from '../data/rolleroPortfolio';
+import { ArrowRight, CheckCircle2, Plus, RotateCcw, Trash2, XCircle } from 'lucide-react';
+import { ACTIVE_LIFECYCLE_STAGES } from '../data/rolleroPortfolio';
 import { LifecycleStage, PortfolioEntity, StageGateRequest } from '../types/governance';
+import {
+  canCancelStageGateRequest,
+  canDeleteStageGateRequest,
+  filterActiveProjects,
+  isProjectCancelled,
+} from '../utils/projectLifecycle';
 import { StandingIndicator } from './StatusText';
 
 interface StageGateModuleProps {
@@ -19,6 +25,8 @@ interface StageGateModuleProps {
     toStage: LifecycleStage;
     rationale: string;
   }) => Promise<void>;
+  onCancelRequest: (request: StageGateRequest) => Promise<void>;
+  onDeleteRequest: (request: StageGateRequest) => Promise<void>;
 }
 
 export function StageGateModule({
@@ -27,9 +35,16 @@ export function StageGateModule({
   onInspectEntity,
   onDecideRequest,
   onSubmitRequest,
+  onCancelRequest,
+  onDeleteRequest,
 }: StageGateModuleProps) {
+  const activeEntities = filterActiveProjects(entities);
+  const cancelledEntities = entities.filter((e) => isProjectCancelled(e));
+
   const [showNewForm, setShowNewForm] = useState(false);
-  const [selectedEntityId, setSelectedEntityId] = useState(entities[0]?.id ?? 'ENT-001');
+  const [selectedEntityId, setSelectedEntityId] = useState(
+    activeEntities[0]?.id ?? entities[0]?.id ?? 'ENT-001'
+  );
   const [targetStage, setTargetStage] = useState<LifecycleStage>('Production');
   const [rationale, setRationale] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -96,7 +111,7 @@ export function StageGateModule({
                   onChange={(e) => setSelectedEntityId(e.target.value)}
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md"
                 >
-                  {entities.map((ent) => (
+                  {activeEntities.map((ent) => (
                     <option key={ent.id} value={ent.id}>
                       {ent.id} — {ent.name} ({ent.stage})
                     </option>
@@ -117,7 +132,7 @@ export function StageGateModule({
                   onChange={(e) => setTargetStage(e.target.value as LifecycleStage)}
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md"
                 >
-                  {LIFECYCLE_STAGES.map((st) => (
+                  {ACTIVE_LIFECYCLE_STAGES.map((st) => (
                     <option key={st} value={st}>
                       {st}
                     </option>
@@ -165,7 +180,7 @@ export function StageGateModule({
         )}
 
         <div className="mt-5 grid grid-cols-1 md:grid-cols-5 gap-4">
-          {LIFECYCLE_STAGES.map((stage) => {
+          {ACTIVE_LIFECYCLE_STAGES.map((stage) => {
             const stageEntities = entities.filter((e) => e.stage === stage);
             return (
               <div key={stage} className="border border-slate-200 rounded-md bg-slate-50/50 p-3">
@@ -206,6 +221,39 @@ export function StageGateModule({
             );
           })}
         </div>
+
+        {cancelledEntities.length > 0 && (
+          <div className="mt-5 pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-xs font-semibold text-red-700">
+                Cancelled / Archived Projects ({cancelledEntities.length})
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Click any archived project to view details or restore it
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {cancelledEntities.map((ent) => (
+                <button
+                  key={ent.id}
+                  type="button"
+                  onClick={() => onInspectEntity(ent.id)}
+                  className="text-left p-2.5 bg-slate-50 border border-slate-200 hover:border-slate-400 rounded transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-semibold text-slate-500">
+                      {ent.id}
+                    </span>
+                    <span className="text-[11px] text-red-700 font-medium">Cancelled</span>
+                  </div>
+                  <div className="text-xs font-medium text-slate-700 mt-0.5 truncate">
+                    {ent.name}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Stage-Gate Approval Queue */}
@@ -269,7 +317,9 @@ export function StageGateModule({
                             ? 'text-emerald-700'
                             : req.status === 'Remediation Required'
                               ? 'text-amber-700'
-                              : 'text-slate-900'
+                              : req.status === 'Cancelled'
+                                ? 'text-red-700'
+                                : 'text-slate-900'
                         }`}
                       >
                         {req.status}
@@ -277,43 +327,82 @@ export function StageGateModule({
                     </div>
                   </div>
 
-                  {entity && req.status !== 'Approved' && (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        disabled={busyId === req.id}
-                        onClick={async () => {
-                          setBusyId(req.id);
-                          try {
-                            await onDecideRequest(req, entity, 'Remediation Required');
-                          } finally {
-                            setBusyId(null);
-                          }
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Request Remediation</span>
-                      </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {entity && canCancelStageGateRequest(req) && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busyId === req.id}
+                          onClick={async () => {
+                            setBusyId(req.id);
+                            try {
+                              await onDecideRequest(req, entity, 'Remediation Required');
+                            } finally {
+                              setBusyId(null);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Request Remediation</span>
+                        </button>
 
+                        <button
+                          type="button"
+                          disabled={busyId === req.id}
+                          onClick={async () => {
+                            setBusyId(req.id);
+                            try {
+                              await onCancelRequest(req);
+                            } finally {
+                              setBusyId(null);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-md hover:bg-red-50 disabled:opacity-60 whitespace-nowrap"
+                        >
+                          <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Cancel Request</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busyId === req.id}
+                          onClick={async () => {
+                            setBusyId(req.id);
+                            try {
+                              await onDecideRequest(req, entity, 'Approved');
+                            } finally {
+                              setBusyId(null);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-md whitespace-nowrap"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Approve &amp; Promote</span>
+                        </button>
+                      </>
+                    )}
+
+                    {canDeleteStageGateRequest(req) && (
                       <button
                         type="button"
                         disabled={busyId === req.id}
                         onClick={async () => {
                           setBusyId(req.id);
                           try {
-                            await onDecideRequest(req, entity, 'Approved');
+                            await onDeleteRequest(req);
                           } finally {
                             setBusyId(null);
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-md whitespace-nowrap"
+                        aria-label={`Remove request ${req.id}`}
+                        title="Delete request"
+                        className="p-1.5 text-slate-400 hover:text-red-700 rounded disabled:opacity-60"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Approve & Promote</span>
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               );
             })

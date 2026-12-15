@@ -44,9 +44,11 @@ export function StageLabel({ stage }: StageLabelProps) {
         ? 'text-blue-700 font-medium'
         : stage === 'Alpha / Build'
           ? 'text-slate-700 font-medium'
-          : stage === 'Seed / Charter'
-            ? 'text-slate-500 font-medium'
-            : 'text-slate-600 font-medium';
+          : stage === 'Cancelled / Archived'
+            ? 'text-red-700 font-medium'
+            : stage === 'Seed / Charter'
+              ? 'text-slate-500 font-medium'
+              : 'text-slate-600 font-medium';
 
   return <span className={`text-xs whitespace-nowrap ${colorClass}`}>{stage}</span>;
 }

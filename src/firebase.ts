@@ -3,25 +3,31 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
+import {
+  BELINDA_BETA_EMAIL,
+  CORPORATE_DOMAIN,
+  isAuthorizedCorporateEmail,
+  normalizeEmail,
+  OWNER_BOOTSTRAP_EMAIL,
+  OWNER_BOOTSTRAP_EMAILS,
+} from './utils/accessControl';
+
+export {
+  BELINDA_BETA_EMAIL,
+  CORPORATE_DOMAIN,
+  isAuthorizedCorporateEmail,
+  normalizeEmail,
+  OWNER_BOOTSTRAP_EMAIL,
+  OWNER_BOOTSTRAP_EMAILS,
+};
+
 export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
-export const CORPORATE_DOMAIN = 'rolleroassets.com';
-export const OWNER_BOOTSTRAP_EMAIL = 'crisis80215@gmail.com';
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
-  hd: CORPORATE_DOMAIN,
   prompt: 'select_account',
 });
-
-export function isAuthorizedCorporateEmail(email?: string | null): boolean {
-  if (!email) return false;
-  const normalized = email.trim().toLowerCase();
-  return (
-    normalized.endsWith(`@${CORPORATE_DOMAIN}`) ||
-    normalized === OWNER_BOOTSTRAP_EMAIL
-  );
-}
 
 export enum OperationType {
   CREATE = 'create',

@@ -6,14 +6,30 @@ export type GovernanceModuleId =
   | 'ip-compliance'
   | 'capital-partners'
   | 'financials'
+  | 'client-onboarding'
   | 'audit-trail';
+
+export type UserAccessLevel = 'level-1-governing' | 'level-2-client';
+
+export type StaffRoleKey =
+  | 'managing-partner'
+  | 'onboarding-lead'
+  | 'engineering-ops'
+  | 'finance-compliance';
+
+export type ClientRoleKey =
+  | 'portfolio-owner'
+  | 'property-manager'
+  | 'compliance-finance'
+  | 'maintenance-ops';
 
 export type LifecycleStage =
   | 'Seed / Charter'
   | 'Alpha / Build'
   | 'Beta / Pilot'
   | 'Production'
-  | 'Maintenance';
+  | 'Maintenance'
+  | 'Cancelled / Archived';
 
 export type GovernanceStanding = 'Nominal' | 'Review Due' | 'Gate Blocked';
 
@@ -82,7 +98,7 @@ export interface StageGateRequest {
   requestedBy: PartnerName;
   requestedDate: string;
   rationale: string;
-  status: 'Pending Review' | 'Approved' | 'Remediation Required';
+  status: 'Pending Review' | 'Approved' | 'Remediation Required' | 'Cancelled';
 }
 
 export interface PartnerResolution {
@@ -128,4 +144,79 @@ export interface FinancialEntry {
   amountUsd: number;
   description: string;
   recordedBy: PartnerName;
+}
+
+export interface StaffAccount {
+  id: string;
+  workspaceId: string;
+  ownerUid: string;
+  allowedEmails: string[];
+  email: string;
+  displayName: string;
+  role: string;
+  staffRoleKey: StaffRoleKey;
+  assignedDuties: string[];
+  accessLevel: 'Level 1 — Rollero OS Governance';
+  isBetaTestAccount: boolean;
+  status: 'Active' | 'Beta Ready' | 'Suspended';
+  notes: string;
+}
+
+export interface OverseenAsset {
+  id: string;
+  workspaceId: string;
+  ownerUid: string;
+  allowedEmails: string[];
+  entityId: string;
+  name: string;
+  connectionStatus: 'Awaiting Project Access' | 'Connected' | 'Telemetry Active' | 'Paused';
+  environment: 'Sandbox / Beta' | 'Staging' | 'Production';
+  repositoryUrl: string;
+  productionUrl: string;
+  firebaseProjectId: string;
+  overseenModules: string[];
+  clientOnboardingEnabled: boolean;
+  leadOperatorEmail: string;
+  notes: string;
+  lastSyncedAt: string;
+}
+
+export interface ClientAccount {
+  id: string;
+  workspaceId: string;
+  ownerUid: string;
+  allowedEmails: string[];
+  clientEmail: string;
+  clientName: string;
+  organizationName: string;
+  clientRoleKey: ClientRoleKey;
+  assignedDuties: string[];
+  assetId: string;
+  assetName: string;
+  enabledModules: string[];
+  unitAllocation: number;
+  status: 'Onboarding' | 'Beta Testing' | 'Active' | 'Suspended';
+  onboardedBy: string;
+  notes: string;
+}
+
+export interface StaffRoleProfile {
+  key: StaffRoleKey;
+  title: string;
+  shortLabel: string;
+  description: string;
+  primaryModules: GovernanceModuleId[];
+  defaultDuties: string[];
+  primaryActionModule: GovernanceModuleId;
+  primaryActionLabel: string;
+}
+
+export interface ClientRoleProfile {
+  key: ClientRoleKey;
+  title: string;
+  shortLabel: string;
+  description: string;
+  defaultModules: string[];
+  defaultDuties: string[];
+  focusWorkflows: { title: string; detail: string; metricLabel: string }[];
 }

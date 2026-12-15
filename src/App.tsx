@@ -3,11 +3,13 @@ import { AuditTrailModule } from './components/AuditTrailModule';
 import { AuthGate } from './components/AuthGate';
 import { CapitalPartnersModule } from './components/CapitalPartnersModule';
 import { CharterModal } from './components/CharterModal';
+import { ClientPortalShell } from './components/ClientPortalShell';
 import { EntityInspectorDrawer } from './components/EntityInspectorDrawer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FinancialsModule } from './components/FinancialsModule';
 import { IpComplianceModule } from './components/IpComplianceModule';
 import { PublicSiteShell } from './components/marketing/PublicSiteShell';
+import { OnboardingAndAssetsModule } from './components/OnboardingAndAssetsModule';
 import { OverviewModule } from './components/OverviewModule';
 import { PortfolioRegistryModule } from './components/PortfolioRegistryModule';
 import { SharedPlatformsModule } from './components/SharedPlatformsModule';
@@ -19,6 +21,10 @@ import {
   useFirebaseGovernance,
 } from './context/FirebaseGovernanceContext';
 import { GovernanceModuleId, LifecycleStage, PortfolioEntity } from './types/governance';
+import {
+  countPendingStageGates,
+  filterComplianceFlaggedProjects,
+} from './utils/projectLifecycle';
 
 function downloadCsv(filename: string, headers: string[], rows: string[][]) {
   const escape = (val: string) => `"${val.replace(/"/g, '""')}"`;
@@ -40,25 +46,44 @@ function GovernanceShell() {
     authReady,
     loadingData,
     authError,
+    userLevel,
     workspace,
     activePartner,
+    activeStaffRole,
+    betaTestingAsBelinda,
+    previewClientAccount,
     entities,
     daviModules,
     stageGateRequests,
     resolutions,
     financialEntries,
+    staffAccounts,
+    overseenAssets,
+    clientAccounts,
+    clientEntitlements,
     auditEvents,
     signInWithGoogle,
     signOutUser,
     switchPartnerPersona,
+    setActiveStaffRole,
+    toggleBetaBelindaSession,
+    setPreviewClientAccount,
     updateEntity,
     updateDaviModule,
     submitStageGateRequest,
     decideStageGateRequest,
+    cancelGateRequest,
+    removeGateRequest,
     proposeResolution,
     signResolution,
     recordFinancialEntry,
     removeFinancialEntry,
+    provisionStaffAccount,
+    editStaffAccount,
+    updateOverseenAsset,
+    onboardClientAccount,
+    editClientAccount,
+    revokeClientAccount,
     updateAllowedEmails,
     resetBaseline,
   } = useFirebaseGovernance();
@@ -98,11 +123,44 @@ function GovernanceShell() {
     );
   }
 
+  if (userLevel === 'level-2-client') {
+    return (
+      <ClientPortalShell
+        clientEntitlements={clientEntitlements}
+        daviModules={daviModules}
+        userEmail={user.email ?? 'Client'}
+        isStaffPreview={false}
+        onOpenPublicSite={() => setActiveSurface('public')}
+        onSignOut={async () => {
+          await signOutUser();
+          setActiveSurface('public');
+        }}
+      />
+    );
+  }
+
+  if (previewClientAccount) {
+    const daviAsset = overseenAssets.find((a) => a.entityId === 'ENT-001');
+    return (
+      <ClientPortalShell
+        clientEntitlements={[previewClientAccount]}
+        daviModules={daviModules}
+        daviAsset={daviAsset}
+        userEmail={user.email ?? 'Staff'}
+        isStaffPreview={true}
+        onExitPreview={() => setPreviewClientAccount(null)}
+        onOpenPublicSite={() => setActiveSurface('public')}
+        onSignOut={async () => {
+          await signOutUser();
+          setActiveSurface('public');
+        }}
+      />
+    );
+  }
+
   const inspectedEntity = entities.find((e) => e.id === inspectedEntityId) ?? null;
-  const pendingGateCount = stageGateRequests.filter((r) => r.status === 'Pending Review').length;
-  const flaggedEntityCount = entities.filter(
-    (e) => e.standing !== 'Nominal' || !e.ipAssigned || !e.domainCustodyVerified
-  ).length;
+  const pendingGateCount = countPendingStageGates(stageGateRequests);
+  const flaggedEntityCount = filterComplianceFlaggedProjects(entities).length;
 
   function handleNavigateModule(module: GovernanceModuleId, stageFilter?: LifecycleStage | 'All') {
     if (stageFilter !== undefined) {
@@ -188,8 +246,9 @@ function GovernanceShell() {
       <Sidebar
         activeModule={activeModule}
         onSelectModule={(mod) => handleNavigateModule(mod)}
-        activePartner={activePartner}
-        onSwitchPartner={switchPartnerPersona}
+        activeStaffRole={activeStaffRole}
+        onChangeStaffRole={setActiveStaffRole}
+        betaTestingAsBelinda={betaTestingAsBelinda}
         userEmail={user.email ?? 'Partner'}
         onSignOut={async () => {
           await signOutUser();
@@ -198,6 +257,7 @@ function GovernanceShell() {
         onOpenPublicSite={() => setActiveSurface('public')}
         pendingGateCount={pendingGateCount}
         flaggedEntityCount={flaggedEntityCount}
+        clientCount={clientAccounts.length}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
       />
@@ -205,10 +265,11 @@ function GovernanceShell() {
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar
           activeModule={activeModule}
+          activeStaffRole={activeStaffRole}
+          betaTestingAsBelinda={betaTestingAsBelinda}
           onOpenMobileNav={() => setMobileNavOpen(true)}
           onOpenCharterModal={() => setCharterModalOpen(true)}
           onExportCsv={handleExportRegisterCsv}
-          onResetDemoState={resetBaseline}
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
@@ -231,8 +292,37 @@ function GovernanceShell() {
                   entities={entities}
                   daviModules={daviModules}
                   stageGateRequests={stageGateRequests}
+                  staffAccounts={staffAccounts}
+                  overseenAssets={overseenAssets}
+                  clientAccounts={clientAccounts}
+                  financialEntries={financialEntries}
+                  activePartner={activePartner}
+                  activeStaffRole={activeStaffRole}
+                  betaTestingAsBelinda={betaTestingAsBelinda}
+                  onSelectStaffRole={setActiveStaffRole}
+                  onSwitchPartner={switchPartnerPersona}
+                  onToggleBetaBelinda={toggleBetaBelindaSession}
                   onNavigateModule={handleNavigateModule}
                   onInspectEntity={(id) => setInspectedEntityId(id)}
+                  onResetBaseline={resetBaseline}
+                />
+              )}
+
+              {activeModule === 'client-onboarding' && (
+                <OnboardingAndAssetsModule
+                  staffAccounts={staffAccounts}
+                  overseenAssets={overseenAssets}
+                  clientAccounts={clientAccounts}
+                  daviModules={daviModules}
+                  betaTestingAsBelinda={betaTestingAsBelinda}
+                  onToggleBetaBelinda={toggleBetaBelindaSession}
+                  onProvisionStaff={provisionStaffAccount}
+                  onEditStaff={editStaffAccount}
+                  onUpdateAsset={updateOverseenAsset}
+                  onOnboardClient={onboardClientAccount}
+                  onEditClient={editClientAccount}
+                  onRevokeClient={revokeClientAccount}
+                  onPreviewClient={(client) => setPreviewClientAccount(client)}
                 />
               )}
 
@@ -252,6 +342,8 @@ function GovernanceShell() {
                   onInspectEntity={(id) => setInspectedEntityId(id)}
                   onDecideRequest={decideStageGateRequest}
                   onSubmitRequest={submitStageGateRequest}
+                  onCancelRequest={cancelGateRequest}
+                  onDeleteRequest={removeGateRequest}
                 />
               )}
 

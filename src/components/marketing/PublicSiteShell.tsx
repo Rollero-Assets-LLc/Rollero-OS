@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AboutUsPage } from './AboutUsPage';
 import { DaviEcosystemPage } from './DaviEcosystemPage';
 import { HomeLandingPage } from './HomeLandingPage';
 import { LandingHeader, MarketingPageId } from './LandingHeader';
@@ -42,6 +43,7 @@ export function PublicSiteShell({ onOpenPortal, isSignedIn, onSignOut }: PublicS
 
       <main className="flex-1">
         {activePage === 'overview' && <HomeLandingPage onNavigatePage={handleNavigatePage} />}
+        {activePage === 'about' && <AboutUsPage onNavigatePage={handleNavigatePage} />}
         {activePage === 'davi-ecosystem' && (
           <DaviEcosystemPage onNavigatePage={handleNavigatePage} />
         )}
@@ -51,9 +53,9 @@ export function PublicSiteShell({ onOpenPortal, isSignedIn, onSignOut }: PublicS
       <footer className="bg-white border-t border-slate-200">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <div className="font-display text-sm font-bold text-slate-900">ROLLERO Assets LLC</div>
+            <div className="font-display text-sm font-bold text-slate-900">ROLLERO Assets</div>
             <div className="text-xs text-slate-500 mt-1">
-              Master Technology Holding · Twenty Operating Software & AI Divisions
+              Applied AI Process Automation &amp; Enterprise Operating Software
             </div>
           </div>
 
@@ -67,10 +69,17 @@ export function PublicSiteShell({ onOpenPortal, isSignedIn, onSignOut }: PublicS
             </button>
             <button
               type="button"
+              onClick={() => handleNavigatePage('about')}
+              className="hover:text-slate-900"
+            >
+              About Us
+            </button>
+            <button
+              type="button"
               onClick={() => handleNavigatePage('davi-ecosystem')}
               className="hover:text-slate-900"
             >
-              Davi AI Ecosystem
+              Davi Ecosystem
             </button>
             <button
               type="button"
@@ -84,7 +93,7 @@ export function PublicSiteShell({ onOpenPortal, isSignedIn, onSignOut }: PublicS
               onClick={onOpenPortal}
               className="text-slate-900 hover:text-blue-700"
             >
-              {isSignedIn ? 'Open Partner Portal' : 'Partner Portal'}
+              {isSignedIn ? 'Open Portal' : 'Portal Sign In'}
             </button>
             {isSignedIn && onSignOut && (
               <button

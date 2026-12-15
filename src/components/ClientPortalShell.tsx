@@ -1,0 +1,351 @@
+import { useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ExternalLink,
+  Layers,
+  ShieldCheck,
+} from 'lucide-react';
+import {
+  CLIENT_ROLE_PROFILES,
+  DAVI_APP_URL,
+  INITIAL_DAVI_SUBMODULES,
+} from '../data/rolleroPortfolio';
+import { BELINDA_BETA_EMAIL } from '../firebase';
+import {
+  ClientAccount,
+  ClientRoleKey,
+  DaviSubmodule,
+  OverseenAsset,
+} from '../types/governance';
+
+interface ClientPortalShellProps {
+  clientEntitlements: ClientAccount[];
+  daviModules?: DaviSubmodule[];
+  daviAsset?: OverseenAsset;
+  userEmail: string;
+  isStaffPreview: boolean;
+  onExitPreview?: () => void;
+  onOpenPublicSite: () => void;
+  onSignOut: () => void;
+}
+
+export function ClientPortalShell({
+  clientEntitlements,
+  daviModules,
+  daviAsset,
+  userEmail,
+  isStaffPreview,
+  onExitPreview,
+  onOpenPublicSite,
+  onSignOut,
+}: ClientPortalShellProps) {
+  const [selectedClientIndex, setSelectedClientIndex] = useState(0);
+  const activeClient = clientEntitlements[selectedClientIndex] ?? clientEntitlements[0];
+  const [previewRoleOverride, setPreviewRoleOverride] = useState<ClientRoleKey | null>(null);
+  const [completedDuties, setCompletedDuties] = useState<Record<string, boolean>>({});
+
+  if (!activeClient) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-lg p-6 text-center space-y-3">
+          <h1 className="font-display text-lg font-semibold text-slate-900">
+            Account Setup in Progress
+          </h1>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Your workspace for <span className="font-mono">{userEmail}</span> isn’t active yet.
+            Contact your ROLLERO Assets onboarding lead ({BELINDA_BETA_EMAIL}) to finish setup.
+          </p>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-md"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const effectiveRoleKey: ClientRoleKey =
+    isStaffPreview && previewRoleOverride ? previewRoleOverride : activeClient.clientRoleKey;
+  const roleProfile = CLIENT_ROLE_PROFILES[effectiveRoleKey];
+
+  const availableModules = daviModules?.length ? daviModules : INITIAL_DAVI_SUBMODULES;
+  const visibleModules =
+    isStaffPreview && previewRoleOverride
+      ? availableModules.filter((m) => roleProfile.defaultModules.includes(m.id))
+      : availableModules.filter((m) => activeClient.enabledModules.includes(m.id));
+
+  const duties =
+    isStaffPreview && previewRoleOverride
+      ? roleProfile.defaultDuties
+      : activeClient.assignedDuties?.length
+        ? activeClient.assignedDuties
+        : roleProfile.defaultDuties;
+
+  const doneCount = duties.filter((d) => completedDuties[d]).length;
+
+  function toggleDuty(duty: string) {
+    setCompletedDuties((prev) => ({
+      ...prev,
+      [duty]: !prev[duty],
+    }));
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      {isStaffPreview && (
+        <div className="bg-slate-900 text-white px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-blue-300">Client Preview</span>
+            <span className="text-slate-400" aria-hidden="true">
+              ·
+            </span>
+            <span>
+              Viewing portal as <span className="font-mono">{activeClient.clientEmail}</span>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="preview-client-role" className="text-slate-300">
+              Preview Role:
+            </label>
+            <select
+              id="preview-client-role"
+              value={effectiveRoleKey}
+              onChange={(e) => setPreviewRoleOverride(e.target.value as ClientRoleKey)}
+              className="px-2 py-1 text-xs bg-slate-800 border border-slate-700 rounded text-white"
+            >
+              {Object.values(CLIENT_ROLE_PROFILES).map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+            {onExitPreview && (
+              <button
+                type="button"
+                onClick={onExitPreview}
+                className="inline-flex items-center gap-1 px-3 py-1 bg-white text-slate-900 font-medium rounded hover:bg-slate-100 whitespace-nowrap"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Back to Rollero OS</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Client Workspace Top Bar */}
+      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="font-display font-bold text-slate-900 whitespace-nowrap">
+              {activeClient.assetName}
+            </span>
+            <span className="text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-xs font-medium text-blue-700 truncate">
+              {activeClient.organizationName}
+            </span>
+          </div>
+          <div className="text-[11px] text-slate-500 truncate">
+            Welcome, {activeClient.clientName} · {roleProfile.shortLabel}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          {clientEntitlements.length > 1 && (
+            <select
+              aria-label="Switch organization workspace"
+              value={selectedClientIndex}
+              onChange={(e) => setSelectedClientIndex(Number(e.target.value))}
+              className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+            >
+              {clientEntitlements.map((c, idx) => (
+                <option key={c.id} value={idx}>
+                  {c.organizationName} ({CLIENT_ROLE_PROFILES[c.clientRoleKey].shortLabel})
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            type="button"
+            onClick={onOpenPublicSite}
+            className="text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+          >
+            Website
+          </button>
+          {!isStaffPreview && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-md whitespace-nowrap"
+            >
+              Sign Out
+            </button>
+          )}
+        </div>
+      </header>
+
+      <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1200px] w-full mx-auto space-y-6">
+        {/* Role & Duties Summary Strip */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          <div className="p-5">
+            <div className="text-xs font-medium text-slate-500">Your Role</div>
+            <div className="font-display text-base font-semibold text-slate-900 mt-1.5">
+              {roleProfile.shortLabel}
+            </div>
+            <div className="text-xs text-slate-600 mt-1">{activeClient.clientName}</div>
+          </div>
+
+          <div className="p-5">
+            <div className="text-xs font-medium text-slate-500">Managed Portfolio Units</div>
+            <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums mt-1.5">
+              {activeClient.unitAllocation.toLocaleString()}
+            </div>
+            <div className="text-xs text-slate-600 mt-1">{activeClient.organizationName}</div>
+          </div>
+
+          <div className="p-5">
+            <div className="text-xs font-medium text-slate-500">Enabled Davi Tools</div>
+            <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums mt-1.5">
+              {visibleModules.length}
+            </div>
+            <div className="text-xs text-slate-600 mt-1">
+              {doneCount}/{duties.length} daily tasks checked
+            </div>
+          </div>
+
+          <div className="p-5 flex flex-col justify-between">
+            <div>
+              <div className="text-xs font-medium text-slate-500">Account Status</div>
+              <div className="text-sm font-semibold text-blue-700 mt-1.5">
+                {activeClient.status}
+              </div>
+            </div>
+            <a
+              href={daviAsset?.productionUrl || DAVI_APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
+            >
+              <span>Open Davi Workspace</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+
+        {/* Role-Specific Daily Checklist + Workflows */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-medium text-blue-700">Today’s Checklist</div>
+              <span className="font-mono text-xs text-slate-500 tabular-nums">
+                {doneCount}/{duties.length}
+              </span>
+            </div>
+            <h2 className="font-display text-base font-semibold text-slate-900 mt-1">
+              {roleProfile.shortLabel} Duties
+            </h2>
+            <p className="text-xs text-slate-600 mt-1">{roleProfile.description}</p>
+
+            <div className="mt-4 divide-y divide-slate-200 border-t border-b border-slate-200">
+              {duties.map((duty) => {
+                const done = Boolean(completedDuties[duty]);
+                return (
+                  <button
+                    key={duty}
+                    type="button"
+                    onClick={() => toggleDuty(duty)}
+                    className="w-full py-3 flex items-start gap-2.5 text-left hover:bg-slate-50 px-1"
+                  >
+                    <CheckCircle2
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${
+                        done ? 'text-emerald-600' : 'text-blue-700'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className={`text-xs leading-relaxed ${
+                        done ? 'line-through text-slate-400' : 'text-slate-700'
+                      }`}
+                    >
+                      {duty}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-lg p-6">
+            <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-200">
+              <div>
+                <h2 className="font-display text-base font-semibold text-slate-900">
+                  Your Key Workflows
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Automated workflows tailored to your {roleProfile.shortLabel} seat.
+                </p>
+              </div>
+              <Layers className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+            </div>
+
+            <div className="mt-3 divide-y divide-slate-200">
+              {roleProfile.focusWorkflows.map((wf) => (
+                <div
+                  key={wf.title}
+                  className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="text-sm font-medium text-slate-900">{wf.title}</div>
+                    <p className="text-xs text-slate-600 mt-0.5">{wf.detail}</p>
+                  </div>
+                  <span className="text-xs font-semibold text-blue-700 whitespace-nowrap">
+                    {wf.metricLabel}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Enabled Davi Submodules Scoped to Client */}
+        <section className="bg-white border border-slate-200 rounded-lg p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200">
+            <div>
+              <h2 className="font-display text-base font-semibold text-slate-900">
+                Your Enabled Davi Ecosystem Tools
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Configured for {activeClient.organizationName} during onboarding.
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+              <span>Private Organization Workspace</span>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {visibleModules.map((mod) => (
+              <div key={mod.id} className="p-4 border border-slate-200 rounded-md space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-sm font-semibold text-slate-900">{mod.name}</div>
+                  <span className="text-xs font-medium text-blue-700 whitespace-nowrap">
+                    {mod.stage}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">{mod.scope}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

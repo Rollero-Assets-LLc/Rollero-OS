@@ -27,20 +27,33 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    function normalizedEmail() {
+      return request.auth.token.email.lower();
+    }
+
     function isCorporateEmail() {
       return isVerifiedEmail()
-        && request.auth.token.email.matches('^[^@]+@rolleroassets\\.com$');
+        && request.auth.token.email.lower().matches('^[^@]+@rolleroassets\\.com$');
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedEmail()
+        && request.auth.token.email.lower() in ['crisis80215@gmail.com', 'cristian80207@gmail.com'];
     }
 
     function isAdmin() {
-      return isVerifiedEmail() && (
-        request.auth.token.email == 'crisis80215@gmail.com'
-        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      return isBootstrapAdmin() || (
+        isVerifiedEmail()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
 
     function isAuthorizedAccount() {
       return isCorporateEmail() || isAdmin();
+    }
+
+    function isStaffListAccount() {
+      return isCorporateEmail() || isBootstrapAdmin();
     }
 
     function isValidId(id) {
@@ -56,7 +69,7 @@ service cloud.firestore {
     }
 
     function isValidStage(val) {
-      return val in ['Seed / Charter', 'Alpha / Build', 'Beta / Pilot', 'Production', 'Maintenance'];
+      return val in ['Seed / Charter', 'Alpha / Build', 'Beta / Pilot', 'Production', 'Maintenance', 'Cancelled / Archived'];
     }
 
     function isValidStanding(val) {
@@ -80,6 +93,24 @@ service cloud.firestore {
       return arr is list
         && arr.size() <= 10
         && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 32));
+    }
+
+    function isValidModuleArray(arr) {
+      return arr is list
+        && arr.size() >= 1
+        && arr.size() <= 10
+        && arr[0] is string
+        && arr[0].size() >= 4
+        && arr[0].size() <= 32;
+    }
+
+    function isValidDutyArray(arr) {
+      return arr is list
+        && arr.size() >= 1
+        && arr.size() <= 10
+        && arr[0] is string
+        && arr[0].size() >= 1
+        && arr[0].size() <= 160;
     }
 
     function isValidGateCriteria(g) {
@@ -117,14 +148,14 @@ service cloud.firestore {
     function isWorkspaceOwnerOrPartner(wsData) {
       return isAuthorizedAccount() && (
         wsData.ownerUid == request.auth.uid
-        || request.auth.token.email in wsData.allowedEmails
+        || normalizedEmail() in wsData.allowedEmails
       );
     }
 
     function canReadRow(data) {
-      return isAuthorizedAccount() && (
+      return isStaffListAccount() && (
         data.ownerUid == request.auth.uid
-        || request.auth.token.email in data.allowedEmails
+        || normalizedEmail() in data.allowedEmails
       );
     }
 
@@ -239,7 +270,7 @@ service cloud.firestore {
         && isValidPartner(data.requestedBy)
         && data.requestedDate is string && data.requestedDate.size() >= 4 && data.requestedDate.size() <= 32
         && data.rationale is string && data.rationale.size() >= 1 && data.rationale.size() <= 500
-        && data.status in ['Pending Review', 'Approved', 'Remediation Required']
+        && data.status in ['Pending Review', 'Approved', 'Remediation Required', 'Cancelled']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -285,7 +316,10 @@ service cloud.firestore {
         && isValidAllowedEmails(data.allowedEmails)
         && data.timestamp is string && data.timestamp.size() >= 4 && data.timestamp.size() <= 40
         && isValidPartner(data.actor)
-        && data.module in ['overview', 'portfolio', 'stage-gates', 'shared-platforms', 'ip-compliance', 'capital-partners', 'financials', 'audit-trail']
+        && data.module in [
+          'overview', 'portfolio', 'stage-gates', 'shared-platforms',
+          'ip-compliance', 'capital-partners', 'financials', 'client-onboarding', 'audit-trail'
+        ]
         && data.entityId is string && data.entityId.size() >= 3 && data.entityId.size() <= 32
         && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
         && data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 500
@@ -323,24 +357,116 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidStaffAccount(data) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'ownerUid', 'allowedEmails', 'email', 'displayName',
+          'role', 'staffRoleKey', 'assignedDuties', 'accessLevel', 'isBetaTestAccount',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'workspaceId', 'ownerUid', 'allowedEmails', 'email', 'displayName',
+          'role', 'staffRoleKey', 'assignedDuties', 'accessLevel', 'isBetaTestAccount',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() >= 3 && data.id.size() <= 64
+        && isValidId(data.workspaceId)
+        && isValidId(data.ownerUid)
+        && isValidAllowedEmails(data.allowedEmails)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 120
+        && data.staffRoleKey in ['managing-partner', 'onboarding-lead', 'engineering-ops', 'finance-compliance']
+        && isValidDutyArray(data.assignedDuties)
+        && data.accessLevel == 'Level 1 — Rollero OS Governance'
+        && data.isBetaTestAccount is bool
+        && data.status in ['Active', 'Beta Ready', 'Suspended']
+        && data.notes is string && data.notes.size() <= 320
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOverseenAsset(data) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'ownerUid', 'allowedEmails', 'entityId', 'name',
+          'connectionStatus', 'environment', 'repositoryUrl', 'productionUrl',
+          'firebaseProjectId', 'overseenModules', 'clientOnboardingEnabled',
+          'leadOperatorEmail', 'notes', 'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'workspaceId', 'ownerUid', 'allowedEmails', 'entityId', 'name',
+          'connectionStatus', 'environment', 'repositoryUrl', 'productionUrl',
+          'firebaseProjectId', 'overseenModules', 'clientOnboardingEnabled',
+          'leadOperatorEmail', 'notes', 'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() >= 3 && data.id.size() <= 64
+        && isValidId(data.workspaceId)
+        && isValidId(data.ownerUid)
+        && isValidAllowedEmails(data.allowedEmails)
+        && isValidEntityId(data.entityId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.connectionStatus in ['Awaiting Project Access', 'Connected', 'Telemetry Active', 'Paused']
+        && data.environment in ['Sandbox / Beta', 'Staging', 'Production']
+        && data.repositoryUrl is string && data.repositoryUrl.size() <= 300
+        && data.productionUrl is string && data.productionUrl.size() <= 300
+        && data.firebaseProjectId is string && data.firebaseProjectId.size() <= 128
+        && isValidDependencies(data.overseenModules)
+        && data.clientOnboardingEnabled is bool
+        && data.leadOperatorEmail is string && data.leadOperatorEmail.size() >= 3 && data.leadOperatorEmail.size() <= 160
+        && data.notes is string && data.notes.size() <= 600
+        && data.lastSyncedAt is string && data.lastSyncedAt.size() >= 4 && data.lastSyncedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClientAccount(data) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'ownerUid', 'allowedEmails', 'clientEmail', 'clientName',
+          'organizationName', 'clientRoleKey', 'assignedDuties', 'assetId', 'assetName',
+          'enabledModules', 'unitAllocation', 'status', 'onboardedBy', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'workspaceId', 'ownerUid', 'allowedEmails', 'clientEmail', 'clientName',
+          'organizationName', 'clientRoleKey', 'assignedDuties', 'assetId', 'assetName',
+          'enabledModules', 'unitAllocation', 'status', 'onboardedBy', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() >= 3 && data.id.size() <= 64
+        && isValidId(data.workspaceId)
+        && isValidId(data.ownerUid)
+        && isValidAllowedEmails(data.allowedEmails)
+        && data.clientEmail is string && data.clientEmail.size() >= 3 && data.clientEmail.size() <= 160
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120
+        && data.clientRoleKey in ['portfolio-owner', 'property-manager', 'compliance-finance', 'maintenance-ops']
+        && isValidDutyArray(data.assignedDuties)
+        && isValidEntityId(data.assetId)
+        && data.assetName is string && data.assetName.size() >= 1 && data.assetName.size() <= 120
+        && isValidModuleArray(data.enabledModules)
+        && data.unitAllocation is number && data.unitAllocation >= 1 && data.unitAllocation <= 1000000
+        && data.status in ['Onboarding', 'Beta Testing', 'Active', 'Suspended']
+        && data.onboardedBy is string && data.onboardedBy.size() >= 3 && data.onboardedBy.size() <= 160
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // Collection Rules
     // -------------------------------------------------------------------------
 
     match /admins/{adminId} {
-      allow get: if isValidId(adminId) && isVerifiedEmail() && (request.auth.uid == adminId || isAdmin());
+      allow get: if isValidId(adminId) && isVerifiedEmail() && (request.auth.uid == adminId || isBootstrapAdmin());
       allow list, create, update, delete: if false;
     }
 
     match /users/{userId} {
       allow get: if isValidId(userId) && isAuthorizedAccount() && (request.auth.uid == userId || isAdmin());
-      allow list: if isAuthorizedAccount() && resource.data.uid == request.auth.uid;
+      allow list: if isStaffListAccount() && resource.data.uid == request.auth.uid;
       allow create: if isValidId(userId)
         && isAuthorizedAccount()
         && isValidUserProfile(incoming())
         && request.auth.uid == userId
         && incoming().uid == request.auth.uid
-        && incoming().email == request.auth.token.email
+        && incoming().email.lower() == normalizedEmail()
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
@@ -355,6 +481,46 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /clientAccounts/{clientId} {
+      allow get: if isValidId(clientId) && (
+        (isAuthorizedAccount() && (existing().ownerUid == request.auth.uid || normalizedEmail() in existing().allowedEmails))
+        || (isVerifiedEmail() && existing().clientEmail == normalizedEmail())
+      );
+      allow list: if (isVerifiedEmail() && resource.data.clientEmail == normalizedEmail())
+        || (isStaffListAccount() && (resource.data.ownerUid == request.auth.uid || normalizedEmail() in resource.data.allowedEmails));
+      allow create: if isValidId(clientId)
+        && isAuthorizedAccount()
+        && isValidClientAccount(incoming())
+        && incoming().id == clientId
+        && workspaceExists(incoming().workspaceId)
+        && isWorkspaceOwnerOrPartner(workspaceDoc(incoming().workspaceId))
+        && incoming().ownerUid == workspaceDoc(incoming().workspaceId).ownerUid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(clientId)
+        && isAuthorizedAccount()
+        && isValidClientAccount(incoming())
+        && workspaceExists(existing().workspaceId)
+        && isWorkspaceOwnerOrPartner(workspaceDoc(existing().workspaceId))
+        && incoming().id == existing().id
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'clientEmail', 'clientName', 'organizationName', 'clientRoleKey', 'assignedDuties',
+            'assetId', 'assetName', 'enabledModules', 'unitAllocation', 'status',
+            'onboardedBy', 'notes', 'allowedEmails', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(clientId)
+        && isAuthorizedAccount()
+        && workspaceExists(existing().workspaceId)
+        && (workspaceDoc(existing().workspaceId).ownerUid == request.auth.uid || isAdmin());
+    }
+
     match /workspaces/{workspaceId} {
       allow get: if isValidId(workspaceId) && isWorkspaceOwnerOrPartner(existing());
       allow list: if canReadRow(resource.data);
@@ -363,14 +529,14 @@ service cloud.firestore {
         && isValidWorkspace(incoming())
         && incoming().id == workspaceId
         && incoming().ownerUid == request.auth.uid
-        && incoming().ownerEmail == request.auth.token.email
-        && request.auth.token.email in incoming().allowedEmails
+        && incoming().ownerEmail.lower() == normalizedEmail()
+        && normalizedEmail() in incoming().allowedEmails
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(workspaceId)
         && isAuthorizedAccount()
         && isValidWorkspace(incoming())
-        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && (existing().ownerUid == request.auth.uid || normalizedEmail() in existing().allowedEmails || isAdmin())
         && incoming().id == existing().id
         && incoming().ownerUid == existing().ownerUid
         && incoming().ownerEmail == existing().ownerEmail
@@ -483,6 +649,7 @@ service cloud.firestore {
             isAdmin()
             || (
               existing().status != 'Approved'
+              && existing().status != 'Cancelled'
               && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rationale', 'allowedEmails', 'updatedAt'])
             )
           );
@@ -558,6 +725,78 @@ service cloud.firestore {
             ])
           );
         allow delete: if isValidId(workspaceId) && isValidId(entryId) && isAuthorizedAccount() && (workspaceDoc(workspaceId).ownerUid == request.auth.uid || isAdmin());
+      }
+
+      match /staffAccounts/{staffId} {
+        allow get: if isValidId(workspaceId) && isValidId(staffId) && workspaceExists(workspaceId) && isWorkspaceOwnerOrPartner(workspaceDoc(workspaceId));
+        allow list: if canReadRow(resource.data);
+        allow create: if isValidId(workspaceId)
+          && isValidId(staffId)
+          && isAuthorizedAccount()
+          && isValidStaffAccount(incoming())
+          && incoming().id == staffId
+          && incoming().workspaceId == workspaceId
+          && workspaceExists(workspaceId)
+          && isWorkspaceOwnerOrPartner(workspaceDoc(workspaceId))
+          && incoming().ownerUid == workspaceDoc(workspaceId).ownerUid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId)
+          && isValidId(staffId)
+          && isAuthorizedAccount()
+          && isValidStaffAccount(incoming())
+          && workspaceExists(workspaceId)
+          && isWorkspaceOwnerOrPartner(workspaceDoc(workspaceId))
+          && incoming().id == existing().id
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'role', 'staffRoleKey', 'assignedDuties', 'isBetaTestAccount',
+              'status', 'notes', 'allowedEmails', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(workspaceId) && isValidId(staffId) && isAuthorizedAccount() && (workspaceDoc(workspaceId).ownerUid == request.auth.uid || isAdmin());
+      }
+
+      match /overseenAssets/{assetId} {
+        allow get: if isValidId(workspaceId) && isValidId(assetId) && workspaceExists(workspaceId) && isWorkspaceOwnerOrPartner(workspaceDoc(workspaceId));
+        allow list: if canReadRow(resource.data);
+        allow create: if isValidId(workspaceId)
+          && isValidId(assetId)
+          && isAuthorizedAccount()
+          && isValidOverseenAsset(incoming())
+          && incoming().id == assetId
+          && incoming().workspaceId == workspaceId
+          && workspaceExists(workspaceId)
+          && isWorkspaceOwnerOrPartner(workspaceDoc(workspaceId))
+          && incoming().ownerUid == workspaceDoc(workspaceId).ownerUid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId)
+          && isValidId(assetId)
+          && isAuthorizedAccount()
+          && isValidOverseenAsset(incoming())
+          && workspaceExists(workspaceId)
+          && isWorkspaceOwnerOrPartner(workspaceDoc(workspaceId))
+          && incoming().id == existing().id
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().entityId == existing().entityId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'connectionStatus', 'environment', 'repositoryUrl', 'productionUrl',
+              'firebaseProjectId', 'overseenModules', 'clientOnboardingEnabled',
+              'leadOperatorEmail', 'notes', 'lastSyncedAt', 'allowedEmails', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(workspaceId) && isValidId(assetId) && isAuthorizedAccount() && (workspaceDoc(workspaceId).ownerUid == request.auth.uid || isAdmin());
       }
 
       match /auditEvents/{eventId} {

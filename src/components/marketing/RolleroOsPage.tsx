@@ -22,7 +22,7 @@ const OS_LAYERS: OsLayer[] = [
     id: 'shell-kernel',
     index: '01.',
     name: 'Core Shell & Workspace Kernel',
-    division: 'RolleroOS LLC',
+    division: 'Rollero OS Core',
     summary:
       'Provides the standardized multi-tenant application frame, routing architecture, and corporate identity boundary shared across ROLLERO software products.',
     capabilities: [
@@ -36,15 +36,15 @@ const OS_LAYERS: OsLayer[] = [
     id: 'shared-ui',
     index: '02.',
     name: 'Shared Component & Design System',
-    division: 'RolleroOS LLC',
+    division: 'Rollero OS Core',
     summary:
       'Eliminates redundant front-end engineering by supplying pre-audited accessible tables, tabular financial ledgers, stage selectors, and document viewers.',
     capabilities: [
       'Tabular numeric ledgers and GAAP statement components',
       'WCAG AA contrast-verified layout and form primitives',
-      'Cross-platform token consistency across twenty operating divisions',
+      'Cross-platform token consistency across all ROLLERO AI platforms',
     ],
-    targets: 'Shared Package · All 20 Subsidiaries',
+    targets: 'Shared Package · All Product Suites',
   },
   {
     id: 'rollero-os-telemetry',
@@ -79,22 +79,22 @@ const OS_LAYERS: OsLayer[] = [
 const CONNECTED_SUITES = [
   {
     name: 'Davi AI Portfolio Ecosystem',
-    entity: 'Davidson AI LLC',
+    entity: 'Property Lifecycle Automation',
     usage: 'Runs operator, resident, and owner portals atop Rollero OS shell and compliance primitives.',
   },
   {
     name: 'Gavi AI Marketing Suite',
-    entity: 'Gavi AI Marketing LLC',
+    entity: 'Autonomous Campaign & Attribution',
     usage: 'Uses shared Rollero OS analytics streams and OmniFlow workflow orchestration.',
   },
   {
     name: 'ChronoDash Analytics',
-    entity: 'ChronoDash LLC',
+    entity: 'Time-Series Operational Telemetry',
     usage: 'Embeds time-series visualization components natively inside Web and iOS workspaces.',
   },
   {
     name: 'Stock Pilot AI',
-    entity: 'Stock Pilot AI LLC',
+    entity: 'Algorithmic Research & Risk Workflows',
     usage: 'Leverages ObsidianVault audit logs and ZephyrShield API isolation for strategy execution.',
   },
 ];
@@ -111,7 +111,7 @@ export function RolleroOsPage({ onNavigatePage }: RolleroOsPageProps) {
           <div className="lg:col-span-6 flex flex-col justify-between py-2">
             <div>
               <div className="text-xs font-medium text-blue-700">
-                RolleroOS LLC · Core Operating Systems & Shared Component Shell
+                Rollero OS · Core Operating Systems &amp; Shared AI Shell
               </div>
               <h1
                 className="font-display font-bold tracking-tight text-slate-900 mt-3 text-balance"

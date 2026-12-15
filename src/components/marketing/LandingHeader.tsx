@@ -1,7 +1,11 @@
 import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 
-export type MarketingPageId = 'overview' | 'davi-ecosystem' | 'rollero-os';
+export type MarketingPageId =
+  | 'overview'
+  | 'about'
+  | 'davi-ecosystem'
+  | 'rollero-os';
 
 interface LandingHeaderProps {
   activePage: MarketingPageId;
@@ -9,6 +13,13 @@ interface LandingHeaderProps {
   onOpenPortal: () => void;
   isSignedIn: boolean;
 }
+
+const NAV_ITEMS: { id: MarketingPageId; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'about', label: 'About Us' },
+  { id: 'davi-ecosystem', label: 'Davi Ecosystem' },
+  { id: 'rollero-os', label: 'Rollero OS' },
+];
 
 export function LandingHeader({
   activePage,
@@ -18,9 +29,11 @@ export function LandingHeader({
 }: LandingHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const linkClass = (page: MarketingPageId, isContact = false) =>
+  const isNavActive = (page: MarketingPageId) => activePage === page;
+
+  const linkClass = (page: MarketingPageId) =>
     `text-sm transition-colors duration-150 whitespace-nowrap shrink-0 underline-offset-4 ${
-      !isContact && activePage === page
+      isNavActive(page)
         ? 'text-slate-900 font-semibold underline'
         : 'text-slate-600 hover:text-slate-900 hover:underline font-medium'
     }`;
@@ -43,36 +56,18 @@ export function LandingHeader({
         {/* Zone 2: Concise single-line navigation links */}
         <nav
           className="hidden md:flex items-center gap-7"
-          aria-label="Primary promotional navigation"
+          aria-label="Primary marketing navigation"
         >
-          <button
-            type="button"
-            onClick={() => onNavigatePage('overview')}
-            className={linkClass('overview')}
-          >
-            Overview
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigatePage('davi-ecosystem')}
-            className={linkClass('davi-ecosystem')}
-          >
-            Davi AI Ecosystem
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigatePage('rollero-os')}
-            className={linkClass('rollero-os')}
-          >
-            Rollero OS
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigatePage('overview', 'contact-briefing')}
-            className={linkClass('overview', true)}
-          >
-            Contact
-          </button>
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onNavigatePage(item.id)}
+              className={linkClass(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
         </nav>
 
         {/* Zone 3: Single primary action */}
@@ -82,7 +77,7 @@ export function LandingHeader({
             onClick={onOpenPortal}
             className="inline-flex items-center px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-700"
           >
-            {isSignedIn ? 'Open Partner Portal' : 'Partner Portal'}
+            {isSignedIn ? 'Open Portal' : 'Portal Sign In'}
           </button>
 
           <button
@@ -99,46 +94,21 @@ export function LandingHeader({
 
       {mobileOpen && (
         <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-2">
-          <button
-            type="button"
-            onClick={() => {
-              onNavigatePage('overview');
-              setMobileOpen(false);
-            }}
-            className="block w-full text-left py-2 text-sm font-medium text-slate-800"
-          >
-            Overview
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onNavigatePage('davi-ecosystem');
-              setMobileOpen(false);
-            }}
-            className="block w-full text-left py-2 text-sm font-medium text-slate-800"
-          >
-            Davi AI Ecosystem
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onNavigatePage('rollero-os');
-              setMobileOpen(false);
-            }}
-            className="block w-full text-left py-2 text-sm font-medium text-slate-800"
-          >
-            Rollero OS
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onNavigatePage('overview', 'contact-briefing');
-              setMobileOpen(false);
-            }}
-            className="block w-full text-left py-2 text-sm font-medium text-slate-800"
-          >
-            Contact
-          </button>
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                onNavigatePage(item.id);
+                setMobileOpen(false);
+              }}
+              className={`block w-full text-left py-2 text-sm font-medium ${
+                activePage === item.id ? 'text-blue-700 font-semibold' : 'text-slate-800'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
           <div className="pt-2 border-t border-slate-200">
             <button
               type="button"
@@ -148,7 +118,7 @@ export function LandingHeader({
               }}
               className="w-full py-2.5 text-xs font-medium text-white bg-slate-900 rounded-md"
             >
-              {isSignedIn ? 'Open Partner Portal' : 'Partner Portal'}
+              {isSignedIn ? 'Open Portal' : 'Portal Sign In'}
             </button>
           </div>
         </div>

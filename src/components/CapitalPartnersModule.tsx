@@ -99,7 +99,7 @@ export function CapitalPartnersModule({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {LIFECYCLE_STAGES.map((stage) => {
             const stageEntities = entities.filter((e) => e.stage === stage);
             const stageTotal = stageEntities.reduce((sum, e) => sum + e.monthlyBudgetUsd, 0);

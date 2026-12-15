@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, RotateCcw, X, XCircle } from 'lucide-react';
 import {
   EXTERNAL_PLATFORM_OPTIONS,
   LIFECYCLE_STAGES,
@@ -15,6 +15,11 @@ import {
   PortfolioEntity,
   StagingEnvironment,
 } from '../types/governance';
+import {
+  buildCancelProjectPatch,
+  buildRestoreProjectPatch,
+  isProjectCancelled,
+} from '../utils/projectLifecycle';
 import { StageLabel, StandingIndicator } from './StatusText';
 
 interface EntityInspectorDrawerProps {
@@ -61,6 +66,8 @@ export function EntityInspectorDrawer({
     partnerSignOff: false,
   });
   const [saving, setSaving] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
 
   useEffect(() => {
     if (entity) {
@@ -74,11 +81,14 @@ export function EntityInspectorDrawer({
       setMilestone(entity.targetMilestone);
       setBlocker(entity.blockerSummary ?? '');
       setGateCriteria(entity.gateCriteria);
+      setConfirmCancel(false);
+      setCancelReason('');
     }
   }, [entity]);
 
   if (!entity) return null;
 
+  const cancelledProject = isProjectCancelled(entity);
   const passedCount = Object.values(gateCriteria).filter(Boolean).length;
 
   function toggleExternalPlatform(name: string) {
@@ -113,6 +123,42 @@ export function EntityInspectorDrawer({
         },
         'Entity Governance Updated',
         `Updated ${entity.name} (${entity.id}): ${stage} · ${platform} · ${stagingEnvironment}.`
+      );
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleConfirmCancelProject() {
+    if (!entity) return;
+    setSaving(true);
+    try {
+      const patch = buildCancelProjectPatch(entity, cancelReason);
+      await onSaveEntity(
+        entity.id,
+        patch,
+        'Project Cancelled',
+        `Cancelled and archived ${entity.name} (${entity.id}).${
+          cancelReason.trim() ? ` Reason: ${cancelReason.trim()}` : ''
+        }`
+      );
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleRestoreProject() {
+    if (!entity) return;
+    setSaving(true);
+    try {
+      const patch = buildRestoreProjectPatch('Seed / Charter');
+      await onSaveEntity(
+        entity.id,
+        patch,
+        'Project Restored',
+        `Restored ${entity.name} (${entity.id}) from Cancelled / Archived to Seed / Charter.`
       );
       onClose();
     } finally {
@@ -425,6 +471,96 @@ export function EntityInspectorDrawer({
               </div>
             </div>
           )}
+          {cancelledProject && (
+            <div className="p-4 bg-red-50/60 border border-red-200 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-red-800">Project Cancelled / Archived</div>
+                <p className="text-xs text-red-700 mt-0.5">
+                  This product is archived with a $0 monthly budget cap and excluded from active
+                  alerts.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleRestoreProject}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-md whitespace-nowrap shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Restore Project</span>
+              </button>
+            </div>
+          )}
+
+          {!cancelledProject && (
+            <div className="pt-5 border-t border-slate-200">
+              {confirmCancel ? (
+                <div className="p-4 bg-red-50/60 border border-red-200 rounded-md space-y-3">
+                  <div>
+                    <div className="text-xs font-semibold text-red-800">
+                      Cancel &amp; Archive {entity.name}?
+                    </div>
+                    <p className="text-xs text-red-700 mt-0.5">
+                      Moves this product to Cancelled / Archived, sets its monthly budget to $0,
+                      and clears active governance alerts. You can restore it anytime.
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="cancel-project-reason"
+                      className="block text-xs font-medium text-red-800 mb-1"
+                    >
+                      Cancellation Reason (optional)
+                    </label>
+                    <input
+                      id="cancel-project-reason"
+                      type="text"
+                      maxLength={240}
+                      value={cancelReason}
+                      onChange={(e) => setCancelReason(e.target.value)}
+                      placeholder="Deprioritized, merged into another suite, or on hold..."
+                      className="w-full px-3 py-1.5 text-xs bg-white border border-red-200 rounded-md text-slate-900"
+                    />
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setConfirmCancel(false)}
+                      className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
+                    >
+                      Keep Active
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={handleConfirmCancelProject}
+                      className="px-3.5 py-1.5 text-xs font-medium text-white bg-red-700 hover:bg-red-800 disabled:opacity-60 rounded-md"
+                    >
+                      {saving ? 'Cancelling...' : 'Confirm Cancel Project'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-medium text-slate-700">Project Cancellation</div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Archive a halted project while keeping its financial and audit history.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmCancel(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-md whitespace-nowrap shrink-0 self-start sm:self-center"
+                  >
+                    <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Cancel Project</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4">
@@ -437,7 +573,7 @@ export function EntityInspectorDrawer({
               onClick={onClose}
               className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
             >
-              Cancel
+              Close
             </button>
             <button
               type="button"

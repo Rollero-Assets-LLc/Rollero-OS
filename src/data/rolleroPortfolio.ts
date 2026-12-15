@@ -1,5 +1,7 @@
 import {
   AuditEvent,
+  ClientRoleKey,
+  ClientRoleProfile,
   DaviSubmodule,
   FinancialCategory,
   FinancialEntry,
@@ -7,6 +9,8 @@ import {
   PartnerResolution,
   PlatformTarget,
   PortfolioEntity,
+  StaffRoleKey,
+  StaffRoleProfile,
   StageGateRequest,
   StagingEnvironment,
 } from '../types/governance';
@@ -14,12 +18,19 @@ import {
 export const CHARTER_PDF_PATH =
   '/assets/aistudio/ROLLERO_Assets_LLC_-_Master_Governance_Package_5de81d44.pdf';
 
-export const LIFECYCLE_STAGES: LifecycleStage[] = [
+export const DAVI_APP_URL = 'https://davi-ai-portfolio-ecosystem.ai.studio';
+
+export const ACTIVE_LIFECYCLE_STAGES: LifecycleStage[] = [
   'Seed / Charter',
   'Alpha / Build',
   'Beta / Pilot',
   'Production',
   'Maintenance',
+];
+
+export const LIFECYCLE_STAGES: LifecycleStage[] = [
+  ...ACTIVE_LIFECYCLE_STAGES,
+  'Cancelled / Archived',
 ];
 
 export const TARGET_PLATFORMS: PlatformTarget[] = [
@@ -94,12 +105,212 @@ export const GOVERNANCE_MODULE_SPECS = [
     outcome: 'Tracks launched product revenue, gross margins, and budget variance across production LLCs.',
   },
   {
+    id: 'client-onboarding' as const,
+    title: '08. Client Onboarding & Overseen Assets',
+    mechanism: 'Level 1 staff roster (including @rolleroassets.com beta seats), external product links starting with Davi, and Level 2 client role provisioning',
+    outcome: 'Connects live software products to Rollero OS and assigns role-tailored client dashboards at onboarding.',
+  },
+  {
     id: 'audit-trail' as const,
-    title: '08. Immutable Governance Audit Trail',
+    title: '09. Immutable Governance Audit Trail',
     mechanism: 'Chronological, exportable ledger of every gate approval, IP verification, and budget change',
     outcome: 'Produces institutional-grade diligence records for partners, auditors, and future acquirers.',
   },
 ];
+
+export const STAFF_ROLE_PROFILES: Record<StaffRoleKey, StaffRoleProfile> = {
+  'managing-partner': {
+    key: 'managing-partner',
+    title: 'Managing Partner / Executive',
+    shortLabel: 'Managing Partner',
+    description:
+      'Portfolio-wide oversight across all 20 software assets, stage-gate sign-off, capital allocation, and dual-partner resolutions.',
+    primaryModules: ['overview', 'portfolio', 'stage-gates', 'capital-partners', 'financials', 'audit-trail'],
+    defaultDuties: [
+      'Approve Beta-to-Production stage-gate promotions',
+      'Co-sign Section 2.1 capital and operating resolutions',
+      'Review monthly portfolio burn and post-launch SaaS margins',
+      'Oversee Section 3.1 IP custody and standing exceptions',
+    ],
+    primaryActionModule: 'stage-gates',
+    primaryActionLabel: 'Review Stage-Gate Queue',
+  },
+  'onboarding-lead': {
+    key: 'onboarding-lead',
+    title: 'Client Onboarding & Asset Lead',
+    shortLabel: 'Onboarding Lead',
+    description:
+      'Connects overseen software assets (starting with Davi AI Portfolio Ecosystem) and provisions Level 2 client workspaces based on each user’s role and duties.',
+    primaryModules: ['overview', 'client-onboarding', 'shared-platforms', 'portfolio'],
+    defaultDuties: [
+      'Link live Davi AI Portfolio Ecosystem repository, project ID, and production URL',
+      'Provision client user emails and assign role-based software dashboards',
+      'Verify enabled Davi modules (DAVI-01 to DAVI-06) and unit allocations during onboarding',
+      'Run beta walkthroughs via belinda@rolleroassets.com and client preview portals',
+    ],
+    primaryActionModule: 'client-onboarding',
+    primaryActionLabel: 'Open Onboarding & Assets',
+  },
+  'engineering-ops': {
+    key: 'engineering-ops',
+    title: 'Engineering & Platform Operations',
+    shortLabel: 'Engineering Ops',
+    description:
+      'Maintains shared OmniFlow AI Engine orchestration, RolleroOS UI/shell standards, ZephyrShield perimeter checks, and Davi module health.',
+    primaryModules: ['overview', 'shared-platforms', 'stage-gates', 'client-onboarding'],
+    defaultDuties: [
+      'Maintain OmniFlow AI Engine (ENT-013) alignment across consuming divisions',
+      'Verify Web, iOS, and Cloud Run staging deployments and build readiness',
+      'Monitor Davi submodule readiness (DAVI-01 through DAVI-06) and sync health',
+      'Resolve pre-production technical and telemetry integration blockers',
+    ],
+    primaryActionModule: 'shared-platforms',
+    primaryActionLabel: 'Inspect Shared Platforms',
+  },
+  'finance-compliance': {
+    key: 'finance-compliance',
+    title: 'Finance, IP & Compliance Officer',
+    shortLabel: 'Finance & Compliance',
+    description:
+      'Audits monthly SaaS sales/expenses, Section 3.1 IP & domain custody, municipal/regulatory mapping, and immutable governance logs.',
+    primaryModules: ['overview', 'financials', 'ip-compliance', 'audit-trail'],
+    defaultDuties: [
+      'Record monthly subscription revenue, licensing, and AI inference expenses',
+      'Verify IP assignment, registrar DNS custody, and OSS license audits',
+      'Track budget variance against monthly divisional caps',
+      'Export CSV audit trails for diligence and compliance reviews',
+    ],
+    primaryActionModule: 'financials',
+    primaryActionLabel: 'Open Financials & P&L',
+  },
+};
+
+export const CLIENT_ROLE_PROFILES: Record<ClientRoleKey, ClientRoleProfile> = {
+  'portfolio-owner': {
+    key: 'portfolio-owner',
+    title: 'Portfolio Owner / Principal',
+    shortLabel: 'Portfolio Owner',
+    description:
+      'Executive portfolio view inside Davi AI Portfolio Ecosystem focused on yield performance, owner financials, and portfolio-wide compliance standing.',
+    defaultModules: ['DAVI-01', 'DAVI-02', 'DAVI-03'],
+    defaultDuties: [
+      'Monitor portfolio NOI, yield modeling, and occupancy trends across properties',
+      'Approve monthly financial statements and capital reserve allocations',
+      'Review autonomous municipal ordinance compliance posture across jurisdictions',
+      'Track owner reporting cadence and asset valuation summaries',
+    ],
+    focusWorkflows: [
+      {
+        title: 'Autonomous Yield & Asset Performance',
+        detail: 'Real-time portfolio yield optimization and reserve forecasting via DAVI-01.',
+        metricLabel: 'Yield & NOI Command',
+      },
+      {
+        title: 'Owner Statements & Accounting Close',
+        detail: 'Automated monthly owner packets and rent roll reconciliation via DAVI-03.',
+        metricLabel: 'Close & Reporting',
+      },
+      {
+        title: 'Jurisdictional Compliance Posture',
+        detail: 'Continuous ordinance tracking across active municipal districts via DAVI-02.',
+        metricLabel: 'Compliance Coverage',
+      },
+    ],
+  },
+  'property-manager': {
+    key: 'property-manager',
+    title: 'Regional / Property Manager',
+    shortLabel: 'Property Manager',
+    description:
+      'Day-to-day leasing velocity, AI tenant screening, lease drafting, maintenance escalations, and resident communications.',
+    defaultModules: ['DAVI-01', 'DAVI-04', 'DAVI-05', 'DAVI-06'],
+    defaultDuties: [
+      'Review AI-screened applicant packets and approve qualified lease agreements',
+      'Track upcoming lease expirations, renewals, and vacancy syndication channels',
+      'Oversee work-order SLAs and escalated resident communications',
+      'Coordinate unit turn schedules between leasing and field maintenance',
+    ],
+    focusWorkflows: [
+      {
+        title: 'AI Leasing & Screening Pipeline',
+        detail: 'Automated applicant verification, fraud checks, and lease generation via DAVI-04.',
+        metricLabel: 'Leasing Velocity',
+      },
+      {
+        title: 'Resident Experience & Renewals',
+        detail: '24/7 autonomous resident triage, notices, and renewal workflows via DAVI-06.',
+        metricLabel: 'Resident Satisfaction',
+      },
+      {
+        title: 'Unit Turn & Vendor Coordination',
+        detail: 'Preventive inspection and vendor dispatch oversight via DAVI-05.',
+        metricLabel: 'Turn Readiness',
+      },
+    ],
+  },
+  'compliance-finance': {
+    key: 'compliance-finance',
+    title: 'Compliance & Accounting Officer',
+    shortLabel: 'Compliance & Finance',
+    description:
+      'Focused on regulatory adherence, fair-housing audit trails, trust accounting, rent roll reconciliation, and financial controls.',
+    defaultModules: ['DAVI-02', 'DAVI-03'],
+    defaultDuties: [
+      'Audit automated municipal notice templates and statutory deadline logs',
+      'Reconcile trust accounts, security deposits, and monthly rent rolls',
+      'Verify screening and lease compliance records prior to audit windows',
+      'Export fiscal ledgers and tax-ready property schedules',
+    ],
+    focusWorkflows: [
+      {
+        title: 'Regulatory & Municipal Ordinance Audit',
+        detail: 'Automated statutory checks and timestamped audit logs via DAVI-02.',
+        metricLabel: 'Zero-Violation Checks',
+      },
+      {
+        title: 'Automated Ledger & Trust Reconciliation',
+        detail: 'Continuous bank-to-rent-roll matching and variance alerts via DAVI-03.',
+        metricLabel: 'Ledger Accuracy',
+      },
+      {
+        title: 'Audit Packet Export',
+        detail: 'Instant exportable compliance and fiscal diligence bundles.',
+        metricLabel: 'Audit Readiness',
+      },
+    ],
+  },
+  'maintenance-ops': {
+    key: 'maintenance-ops',
+    title: 'Maintenance & Asset Operations Lead',
+    shortLabel: 'Maintenance Ops',
+    description:
+      'Field operations dashboard for predictive maintenance scheduling, automated vendor dispatch, and resident work-order resolution.',
+    defaultModules: ['DAVI-05', 'DAVI-06'],
+    defaultDuties: [
+      'Triage incoming AI-categorized maintenance tickets by urgency and trade',
+      'Dispatch approved contractors and track completion photos and SLA adherence',
+      'Monitor preventive HVAC, plumbing, and seasonal inspection schedules',
+      'Update residents automatically on technician ETA and work-order closure',
+    ],
+    focusWorkflows: [
+      {
+        title: 'Predictive Dispatch & Vendor Routing',
+        detail: 'Automated severity scoring and trade matching via DAVI-05.',
+        metricLabel: 'SLA Response Time',
+      },
+      {
+        title: 'Resident Work-Order Updates',
+        detail: 'Two-way status notifications and scheduling confirmations via DAVI-06.',
+        metricLabel: 'Resident Updates',
+      },
+      {
+        title: 'Preventive Capex Calendar',
+        detail: 'Recurring asset inspection schedules to reduce emergency repairs.',
+        metricLabel: 'Preventive Completion',
+      },
+    ],
+  },
+};
 
 export const SALE_CATEGORIES: FinancialCategory[] = [
   'Subscription Revenue',

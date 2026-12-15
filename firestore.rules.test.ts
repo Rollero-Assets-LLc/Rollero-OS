@@ -84,17 +84,17 @@ export const DIRTY_DOZEN_SCENARIOS: SecurityTestScenario[] = [
     description: 'Non-admin updates to Approved stageGateRequests are blocked.',
   },
   {
-    name: '11. Audit Log Tampering',
-    collectionPath: '/workspaces/ws1/auditEvents/AUD-901',
-    operation: 'delete',
-    expectedOutcome: 'PERMISSION_DENIED',
-    description: 'auditEvents is strictly append-only (update and delete return false).',
-  },
-  {
-    name: '12. Cross-Tenant PII Read',
-    collectionPath: '/users/otherUid',
+    name: '11. Level 2 Privilege Escalation',
+    collectionPath: '/workspaces/ws1/entities/ENT-001',
     operation: 'get',
     expectedOutcome: 'PERMISSION_DENIED',
-    description: 'User profiles are strictly isolated to the owning UID or admin.',
+    description: 'External client emails without @rolleroassets.com are denied workspace governance access and cannot create/update clientAccounts.',
+  },
+  {
+    name: '12. Cross-Tenant Client & Profile Read',
+    collectionPath: '/clientAccounts/CLI-OTHER',
+    operation: 'get',
+    expectedOutcome: 'PERMISSION_DENIED',
+    description: 'Client accounts and user profiles are strictly isolated to the matching verified client email or governing Level 1 staff.',
   },
 ];

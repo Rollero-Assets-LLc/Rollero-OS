@@ -16,25 +16,39 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  CLIENT_ROLE_PROFILES,
+  DAVI_APP_URL,
   INITIAL_AUDIT_EVENTS,
   INITIAL_DAVI_SUBMODULES,
   INITIAL_ENTITIES,
   INITIAL_FINANCIAL_ENTRIES,
   INITIAL_RESOLUTIONS,
   INITIAL_STAGE_GATE_REQUESTS,
+  STAFF_ROLE_PROFILES,
 } from '../data/rolleroPortfolio';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  BELINDA_BETA_EMAIL,
+  db,
+  handleFirestoreError,
+  normalizeEmail,
+  OperationType,
+} from '../firebase';
 import {
   AuditEvent,
+  ClientAccount,
+  ClientRoleKey,
   DaviSubmodule,
   FinancialCategory,
   FinancialEntry,
   FinancialEntryType,
   GovernanceModuleId,
   LifecycleStage,
+  OverseenAsset,
   PartnerName,
   PartnerResolution,
   PortfolioEntity,
+  StaffAccount,
+  StaffRoleKey,
   StageGateRequest,
 } from '../types/governance';
 
@@ -62,6 +76,11 @@ function clampBudget(value: number): number {
   return Math.min(Math.round(value), 10_000_000);
 }
 
+function clampUnitAllocation(value: number): number {
+  if (!Number.isFinite(value) || value < 1) return 1;
+  return Math.min(Math.round(value), 1_000_000);
+}
+
 function formatDateNow(): string {
   const now = new Date();
   return now.toISOString().slice(0, 10);
@@ -76,9 +95,110 @@ function makeEventId(): string {
   return `AUD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 }
 
+function mergeAllowedEmails(ownerEmail: string, emails: string[]): string[] {
+  return Array.from(
+    new Set(
+      [ownerEmail, BELINDA_BETA_EMAIL, ...emails]
+        .map((e) => normalizeEmail(e))
+        .filter(Boolean)
+    )
+  ).slice(0, 10);
+}
+
+function buildInitialStaffAccounts(workspace: GovernanceWorkspace): StaffAccount[] {
+  const onboardingProfile = STAFF_ROLE_PROFILES['onboarding-lead'];
+  const partnerProfile = STAFF_ROLE_PROFILES['managing-partner'];
+
+  return [
+    {
+      id: 'STAFF-BELINDA',
+      workspaceId: workspace.id,
+      ownerUid: workspace.ownerUid,
+      allowedEmails: workspace.allowedEmails,
+      email: BELINDA_BETA_EMAIL,
+      displayName: 'Belinda Nanez',
+      role: 'Managing Partner & Client Onboarding Lead',
+      staffRoleKey: 'onboarding-lead',
+      assignedDuties: onboardingProfile.defaultDuties,
+      accessLevel: 'Level 1 — Rollero OS Governance',
+      isBetaTestAccount: true,
+      status: 'Active',
+      notes:
+        'Primary beta testing seat for Level 1 Rollero OS oversight, Davi Ecosystem onboarding, and Level 2 client setup.',
+    },
+    {
+      id: 'STAFF-PEDRO',
+      workspaceId: workspace.id,
+      ownerUid: workspace.ownerUid,
+      allowedEmails: workspace.allowedEmails,
+      email: normalizeEmail(workspace.ownerEmail) || 'pedro@rolleroassets.com',
+      displayName: 'Pedro Guerrero-Davidson',
+      role: 'Managing Partner & CEO',
+      staffRoleKey: 'managing-partner',
+      assignedDuties: partnerProfile.defaultDuties,
+      accessLevel: 'Level 1 — Rollero OS Governance',
+      isBetaTestAccount: false,
+      status: 'Active',
+      notes: 'Executive portfolio command, stage-gate sign-off, and architecture oversight.',
+    },
+  ];
+}
+
+function buildInitialOverseenAssets(workspace: GovernanceWorkspace): OverseenAsset[] {
+  return [
+    {
+      id: 'AST-ENT-001',
+      workspaceId: workspace.id,
+      ownerUid: workspace.ownerUid,
+      allowedEmails: workspace.allowedEmails,
+      entityId: 'ENT-001',
+      name: 'Davi AI Portfolio Ecosystem',
+      connectionStatus: 'Connected',
+      environment: 'Sandbox / Beta',
+      repositoryUrl: '',
+      productionUrl: DAVI_APP_URL,
+      firebaseProjectId: '',
+      overseenModules: INITIAL_DAVI_SUBMODULES.map((m) => m.id),
+      clientOnboardingEnabled: true,
+      leadOperatorEmail: BELINDA_BETA_EMAIL,
+      notes:
+        'First commercial asset connected under Rollero OS oversight and Level 2 client onboarding.',
+      lastSyncedAt: formatTimestampNow(),
+    },
+  ];
+}
+
+function buildSampleBetaClient(workspace: GovernanceWorkspace): ClientAccount {
+  const roleProfile = CLIENT_ROLE_PROFILES['property-manager'];
+  return {
+    id: 'CLI-DAVI-BETA-01',
+    workspaceId: workspace.id,
+    ownerUid: workspace.ownerUid,
+    allowedEmails: workspace.allowedEmails,
+    clientEmail: 'beta-client@davi-preview.example',
+    clientName: 'Jordan Reyes',
+    organizationName: 'Harborview Residential Group',
+    clientRoleKey: 'property-manager',
+    assignedDuties: roleProfile.defaultDuties,
+    assetId: 'ENT-001',
+    assetName: 'Davi AI Portfolio Ecosystem',
+    enabledModules: roleProfile.defaultModules,
+    unitAllocation: 240,
+    status: 'Beta Testing',
+    onboardedBy: BELINDA_BETA_EMAIL,
+    notes: 'Sample Level 2 beta preview workspace provisioned for Davi AI Portfolio Ecosystem walkthroughs.',
+  };
+}
+
 export async function ensureUserProfile(user: User): Promise<PartnerName> {
   const profilePath = `users/${user.uid}`;
   const profileRef = doc(db, 'users', user.uid);
+  const normalized = normalizeEmail(user.email);
+  const inferredPersona: PartnerName =
+    normalized === BELINDA_BETA_EMAIL || normalized.startsWith('belinda@')
+      ? 'Belinda Nanez'
+      : 'Pedro Guerrero-Davidson';
+
   try {
     const snap = await getDoc(profileRef);
     if (snap.exists()) {
@@ -86,17 +206,16 @@ export async function ensureUserProfile(user: User): Promise<PartnerName> {
       if (data.partnerPersona === 'Belinda Nanez') return 'Belinda Nanez';
       return 'Pedro Guerrero-Davidson';
     }
-    const email = clampString(user.email ?? '', 160);
-    const displayName = clampString(user.displayName || email || 'Managing Partner', 120);
+    const displayName = clampString(user.displayName || normalized || 'Managing Partner', 120);
     await setDoc(profileRef, {
       uid: user.uid,
       displayName,
-      email,
-      partnerPersona: 'Pedro Guerrero-Davidson',
+      email: clampString(normalized, 160),
+      partnerPersona: inferredPersona,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    return 'Pedro Guerrero-Davidson';
+    return inferredPersona;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, profilePath);
   }
@@ -119,26 +238,28 @@ export async function updateUserPartnerPersona(
 }
 
 export async function resolveOrProvisionWorkspace(user: User): Promise<GovernanceWorkspace> {
-  const email = clampString(user.email ?? '', 160);
+  const email = clampString(normalizeEmail(user.email), 160);
   const workspacesCol = collection(db, 'workspaces');
 
   let workspace: GovernanceWorkspace | null = null;
 
   try {
-    const ownedSnap = await getDocs(query(workspacesCol, where('ownerUid', '==', user.uid)));
+    const ownedSnap = await getDocs(query(workspacesCol, where('ownerUid', '==', user.uid), limit(1)));
     if (!ownedSnap.empty) {
       const d = ownedSnap.docs[0].data();
       workspace = {
         id: String(d.id),
         name: String(d.name),
         ownerUid: String(d.ownerUid),
-        ownerEmail: String(d.ownerEmail),
-        allowedEmails: Array.isArray(d.allowedEmails) ? d.allowedEmails.map(String) : [email],
+        ownerEmail: normalizeEmail(String(d.ownerEmail)),
+        allowedEmails: Array.isArray(d.allowedEmails)
+          ? d.allowedEmails.map((item) => normalizeEmail(String(item)))
+          : [email],
         seeded: Boolean(d.seeded),
       };
     } else if (email) {
       const sharedSnap = await getDocs(
-        query(workspacesCol, where('allowedEmails', 'array-contains', email))
+        query(workspacesCol, where('allowedEmails', 'array-contains', email), limit(1))
       );
       if (!sharedSnap.empty) {
         const d = sharedSnap.docs[0].data();
@@ -146,8 +267,10 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
           id: String(d.id),
           name: String(d.name),
           ownerUid: String(d.ownerUid),
-          ownerEmail: String(d.ownerEmail),
-          allowedEmails: Array.isArray(d.allowedEmails) ? d.allowedEmails.map(String) : [email],
+          ownerEmail: normalizeEmail(String(d.ownerEmail)),
+          allowedEmails: Array.isArray(d.allowedEmails)
+            ? d.allowedEmails.map((item) => normalizeEmail(String(item)))
+            : [email],
           seeded: Boolean(d.seeded),
         };
       }
@@ -159,12 +282,13 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
   if (!workspace) {
     const wsId = user.uid;
     const wsPath = `workspaces/${wsId}`;
+    const initialEmails = mergeAllowedEmails(email, [BELINDA_BETA_EMAIL]);
     const newWs: GovernanceWorkspace = {
       id: wsId,
       name: 'ROLLERO Assets LLC',
       ownerUid: user.uid,
       ownerEmail: email,
-      allowedEmails: [email],
+      allowedEmails: initialEmails,
       seeded: false,
     };
     try {
@@ -183,20 +307,34 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
     await seedWorkspaceCollections(workspace);
     workspace = { ...workspace, seeded: true };
   } else {
-    // Backfill financialEntries for workspaces created prior to the Financials module
     const isOwner = workspace.ownerUid === user.uid;
     const accessFilter = isOwner
       ? where('ownerUid', '==', workspace.ownerUid)
       : where('allowedEmails', 'array-contains', email);
-    try {
-      const finSnap = await getDocs(
-        query(collection(db, 'workspaces', workspace.id, 'financialEntries'), accessFilter, limit(1))
+
+    // Ensure belinda@rolleroassets.com beta test account is included on legacy workspaces
+    if (!workspace.allowedEmails.includes(BELINDA_BETA_EMAIL)) {
+      workspace = await updateWorkspaceAllowedEmails(
+        workspace,
+        mergeAllowedEmails(workspace.ownerEmail, workspace.allowedEmails),
+        'Pedro Guerrero-Davidson'
       );
+    }
+
+    try {
+      const [finSnap, staffSnap, assetsSnap, clientsSnap] = await Promise.all([
+        getDocs(query(collection(db, 'workspaces', workspace.id, 'financialEntries'), accessFilter, limit(1))),
+        getDocs(query(collection(db, 'workspaces', workspace.id, 'staffAccounts'), accessFilter, limit(1))),
+        getDocs(query(collection(db, 'workspaces', workspace.id, 'overseenAssets'), accessFilter, limit(1))),
+        getDocs(query(collection(db, 'clientAccounts'), accessFilter, limit(1))),
+      ]);
+
+      const batch = writeBatch(db);
+      let hasWrites = false;
+
       if (finSnap.empty) {
-        const batch = writeBatch(db);
         for (const entry of INITIAL_FINANCIAL_ENTRIES) {
-          const ref = doc(db, 'workspaces', workspace.id, 'financialEntries', entry.id);
-          batch.set(ref, {
+          batch.set(doc(db, 'workspaces', workspace.id, 'financialEntries', entry.id), {
             ...entry,
             ownerUid: workspace.ownerUid,
             allowedEmails: workspace.allowedEmails,
@@ -204,10 +342,60 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
             updatedAt: serverTimestamp(),
           });
         }
+        hasWrites = true;
+      }
+
+      if (staffSnap.empty) {
+        for (const staff of buildInitialStaffAccounts(workspace)) {
+          batch.set(doc(db, 'workspaces', workspace.id, 'staffAccounts', staff.id), {
+            ...staff,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+        hasWrites = true;
+      }
+
+      if (assetsSnap.empty) {
+        for (const asset of buildInitialOverseenAssets(workspace)) {
+          batch.set(doc(db, 'workspaces', workspace.id, 'overseenAssets', asset.id), {
+            ...asset,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+        hasWrites = true;
+      } else {
+        const existingAsset = assetsSnap.docs[0].data() as OverseenAsset;
+        if (existingAsset.id === 'AST-ENT-001' && !existingAsset.productionUrl) {
+          batch.update(doc(db, 'workspaces', workspace.id, 'overseenAssets', 'AST-ENT-001'), {
+            productionUrl: DAVI_APP_URL,
+            connectionStatus:
+              existingAsset.connectionStatus === 'Awaiting Project Access'
+                ? 'Connected'
+                : existingAsset.connectionStatus,
+            lastSyncedAt: formatTimestampNow(),
+            updatedAt: serverTimestamp(),
+          });
+          hasWrites = true;
+        }
+      }
+
+      if (clientsSnap.empty) {
+        const sampleClient = buildSampleBetaClient(workspace);
+        batch.set(doc(db, 'clientAccounts', sampleClient.id), {
+          ...sampleClient,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        hasWrites = true;
+      }
+
+      if (hasWrites) {
         await batch.commit();
       }
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, `workspaces/${workspace.id}/financialEntries`);
+      handleFirestoreError(error, OperationType.WRITE, `workspaces/${workspace.id}`);
     }
   }
 
@@ -275,6 +463,31 @@ export async function seedWorkspaceCollections(workspace: GovernanceWorkspace): 
       });
     }
 
+    for (const staff of buildInitialStaffAccounts(workspace)) {
+      const ref = doc(db, 'workspaces', workspace.id, 'staffAccounts', staff.id);
+      batch.set(ref, {
+        ...staff,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const asset of buildInitialOverseenAssets(workspace)) {
+      const ref = doc(db, 'workspaces', workspace.id, 'overseenAssets', asset.id);
+      batch.set(ref, {
+        ...asset,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    const sampleClient = buildSampleBetaClient(workspace);
+    batch.set(doc(db, 'clientAccounts', sampleClient.id), {
+      ...sampleClient,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
     for (const ev of INITIAL_AUDIT_EVENTS) {
       const ref = doc(db, 'workspaces', workspace.id, 'auditEvents', ev.id);
       batch.set(ref, {
@@ -296,6 +509,33 @@ export async function seedWorkspaceCollections(workspace: GovernanceWorkspace): 
   }
 }
 
+export async function fetchClientEntitlementsByEmail(email: string): Promise<ClientAccount[]> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return [];
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'clientAccounts'), where('clientEmail', '==', normalized), limit(10))
+    );
+    return snap.docs.map((d) => d.data() as ClientAccount);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'clientAccounts');
+  }
+}
+
+export function subscribeClientEntitlementsByEmail(
+  email: string,
+  onClients: (items: ClientAccount[]) => void
+): Unsubscribe {
+  const normalized = normalizeEmail(email);
+  return onSnapshot(
+    query(collection(db, 'clientAccounts'), where('clientEmail', '==', normalized), limit(10)),
+    (snapshot) => {
+      onClients(snapshot.docs.map((d) => d.data() as ClientAccount));
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, 'clientAccounts')
+  );
+}
+
 export function subscribeWorkspaceData(
   workspace: GovernanceWorkspace,
   user: User,
@@ -305,11 +545,14 @@ export function subscribeWorkspaceData(
     onStageGateRequests: (items: StageGateRequest[]) => void;
     onResolutions: (items: PartnerResolution[]) => void;
     onFinancialEntries: (items: FinancialEntry[]) => void;
+    onStaffAccounts: (items: StaffAccount[]) => void;
+    onOverseenAssets: (items: OverseenAsset[]) => void;
+    onClientAccounts: (items: ClientAccount[]) => void;
     onAuditEvents: (items: AuditEvent[]) => void;
   }
 ): Unsubscribe {
   const isOwner = workspace.ownerUid === user.uid;
-  const userEmail = user.email ?? '';
+  const userEmail = normalizeEmail(user.email);
   const accessFilter = isOwner
     ? where('ownerUid', '==', workspace.ownerUid)
     : where('allowedEmails', 'array-contains', userEmail);
@@ -317,7 +560,7 @@ export function subscribeWorkspaceData(
   const entitiesPath = `workspaces/${workspace.id}/entities`;
   let backfillTriggered = false;
   const unsubEntities = onSnapshot(
-    query(collection(db, 'workspaces', workspace.id, 'entities'), accessFilter),
+    query(collection(db, 'workspaces', workspace.id, 'entities'), accessFilter, limit(50)),
     (snapshot) => {
       const missingMigration: PortfolioEntity[] = [];
       const list = snapshot.docs
@@ -363,7 +606,7 @@ export function subscribeWorkspaceData(
 
   const daviPath = `workspaces/${workspace.id}/daviModules`;
   const unsubDavi = onSnapshot(
-    query(collection(db, 'workspaces', workspace.id, 'daviModules'), accessFilter),
+    query(collection(db, 'workspaces', workspace.id, 'daviModules'), accessFilter, limit(20)),
     (snapshot) => {
       const list = snapshot.docs
         .map((d) => d.data() as DaviSubmodule)
@@ -375,7 +618,7 @@ export function subscribeWorkspaceData(
 
   const gatesPath = `workspaces/${workspace.id}/stageGateRequests`;
   const unsubGates = onSnapshot(
-    query(collection(db, 'workspaces', workspace.id, 'stageGateRequests'), accessFilter),
+    query(collection(db, 'workspaces', workspace.id, 'stageGateRequests'), accessFilter, limit(50)),
     (snapshot) => {
       const list = snapshot.docs
         .map((d) => d.data() as StageGateRequest)
@@ -387,7 +630,7 @@ export function subscribeWorkspaceData(
 
   const resPath = `workspaces/${workspace.id}/partnerResolutions`;
   const unsubRes = onSnapshot(
-    query(collection(db, 'workspaces', workspace.id, 'partnerResolutions'), accessFilter),
+    query(collection(db, 'workspaces', workspace.id, 'partnerResolutions'), accessFilter, limit(50)),
     (snapshot) => {
       const list = snapshot.docs
         .map((d) => d.data() as PartnerResolution)
@@ -399,7 +642,7 @@ export function subscribeWorkspaceData(
 
   const finPath = `workspaces/${workspace.id}/financialEntries`;
   const unsubFin = onSnapshot(
-    query(collection(db, 'workspaces', workspace.id, 'financialEntries'), accessFilter),
+    query(collection(db, 'workspaces', workspace.id, 'financialEntries'), accessFilter, limit(100)),
     (snapshot) => {
       const list = snapshot.docs
         .map((d) => d.data() as FinancialEntry)
@@ -409,9 +652,46 @@ export function subscribeWorkspaceData(
     (err) => handleFirestoreError(err, OperationType.LIST, finPath)
   );
 
+  const staffPath = `workspaces/${workspace.id}/staffAccounts`;
+  const unsubStaff = onSnapshot(
+    query(collection(db, 'workspaces', workspace.id, 'staffAccounts'), accessFilter, limit(50)),
+    (snapshot) => {
+      const list = snapshot.docs
+        .map((d) => d.data() as StaffAccount)
+        .sort((a, b) => Number(b.isBetaTestAccount) - Number(a.isBetaTestAccount) || a.email.localeCompare(b.email));
+      handlers.onStaffAccounts(list);
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, staffPath)
+  );
+
+  const assetsPath = `workspaces/${workspace.id}/overseenAssets`;
+  const unsubAssets = onSnapshot(
+    query(collection(db, 'workspaces', workspace.id, 'overseenAssets'), accessFilter, limit(50)),
+    (snapshot) => {
+      const list = snapshot.docs
+        .map((d) => d.data() as OverseenAsset)
+        .sort((a, b) => a.entityId.localeCompare(b.entityId));
+      handlers.onOverseenAssets(list);
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, assetsPath)
+  );
+
+  const clientsPath = 'clientAccounts';
+  const unsubClients = onSnapshot(
+    query(collection(db, 'clientAccounts'), accessFilter, limit(50)),
+    (snapshot) => {
+      const list = snapshot.docs
+        .map((d) => d.data() as ClientAccount)
+        .filter((c) => c.workspaceId === workspace.id)
+        .sort((a, b) => a.organizationName.localeCompare(b.organizationName));
+      handlers.onClientAccounts(list);
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, clientsPath)
+  );
+
   const auditPath = `workspaces/${workspace.id}/auditEvents`;
   const unsubAudit = onSnapshot(
-    query(collection(db, 'workspaces', workspace.id, 'auditEvents'), accessFilter),
+    query(collection(db, 'workspaces', workspace.id, 'auditEvents'), accessFilter, limit(100)),
     (snapshot) => {
       const list = snapshot.docs
         .map((d) => d.data() as AuditEvent)
@@ -427,6 +707,9 @@ export function subscribeWorkspaceData(
     unsubGates();
     unsubRes();
     unsubFin();
+    unsubStaff();
+    unsubAssets();
+    unsubClients();
     unsubAudit();
   };
 }
@@ -657,6 +940,51 @@ export async function resolveStageGateRequest(
   }
 }
 
+export async function cancelStageGateRequest(
+  workspace: GovernanceWorkspace,
+  request: StageGateRequest,
+  actor: PartnerName
+): Promise<void> {
+  const reqPath = `workspaces/${workspace.id}/stageGateRequests/${request.id}`;
+  try {
+    await updateDoc(doc(db, 'workspaces', workspace.id, 'stageGateRequests', request.id), {
+      status: 'Cancelled',
+      updatedAt: serverTimestamp(),
+    });
+    await appendAuditEvent(
+      workspace,
+      actor,
+      'stage-gates',
+      request.entityId,
+      'Stage-Gate Request Cancelled',
+      `Cancelled release request ${request.id} (${request.fromStage} -> ${request.toStage}).`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, reqPath);
+  }
+}
+
+export async function deleteStageGateRequest(
+  workspace: GovernanceWorkspace,
+  request: StageGateRequest,
+  actor: PartnerName
+): Promise<void> {
+  const reqPath = `workspaces/${workspace.id}/stageGateRequests/${request.id}`;
+  try {
+    await deleteDoc(doc(db, 'workspaces', workspace.id, 'stageGateRequests', request.id));
+    await appendAuditEvent(
+      workspace,
+      actor,
+      'stage-gates',
+      request.entityId,
+      'Stage-Gate Request Removed',
+      `Removed withdrawn release request ${request.id}.`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, reqPath);
+  }
+}
+
 export async function createPartnerResolution(
   workspace: GovernanceWorkspace,
   params: {
@@ -740,9 +1068,7 @@ export async function updateWorkspaceAllowedEmails(
   nextEmails: string[],
   actor: PartnerName
 ): Promise<GovernanceWorkspace> {
-  const normalized = Array.from(
-    new Set([workspace.ownerEmail, ...nextEmails.map((e) => e.trim().toLowerCase()).filter(Boolean)])
-  ).slice(0, 10);
+  const normalized = mergeAllowedEmails(workspace.ownerEmail, nextEmails);
 
   const wsPath = `workspaces/${workspace.id}`;
   try {
@@ -765,14 +1091,39 @@ export async function updateWorkspaceAllowedEmails(
       });
     }
 
-    const finSnap = await getDocs(
-      query(
-        collection(db, 'workspaces', workspace.id, 'financialEntries'),
-        where('ownerUid', '==', workspace.ownerUid)
-      )
-    );
-    for (const finDoc of finSnap.docs) {
-      batch.update(finDoc.ref, {
+    const [finSnap, staffSnap, assetSnap, clientSnap] = await Promise.all([
+      getDocs(
+        query(
+          collection(db, 'workspaces', workspace.id, 'financialEntries'),
+          where('ownerUid', '==', workspace.ownerUid),
+          limit(100)
+        )
+      ),
+      getDocs(
+        query(
+          collection(db, 'workspaces', workspace.id, 'staffAccounts'),
+          where('ownerUid', '==', workspace.ownerUid),
+          limit(50)
+        )
+      ),
+      getDocs(
+        query(
+          collection(db, 'workspaces', workspace.id, 'overseenAssets'),
+          where('ownerUid', '==', workspace.ownerUid),
+          limit(50)
+        )
+      ),
+      getDocs(
+        query(
+          collection(db, 'clientAccounts'),
+          where('ownerUid', '==', workspace.ownerUid),
+          limit(50)
+        )
+      ),
+    ]);
+
+    for (const docSnap of [...finSnap.docs, ...staffSnap.docs, ...assetSnap.docs, ...clientSnap.docs]) {
+      batch.update(docSnap.ref, {
         allowedEmails: normalized,
         updatedAt: serverTimestamp(),
       });
@@ -791,6 +1142,308 @@ export async function updateWorkspaceAllowedEmails(
     return updatedWs;
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, wsPath);
+  }
+}
+
+export async function createStaffAccount(
+  workspace: GovernanceWorkspace,
+  params: {
+    email: string;
+    displayName: string;
+    role: string;
+    staffRoleKey: StaffRoleKey;
+    assignedDuties?: string[];
+    isBetaTestAccount?: boolean;
+    notes?: string;
+  },
+  actor: PartnerName
+): Promise<void> {
+  const email = normalizeEmail(params.email);
+  const id = `STAFF-${Date.now().toString(36).toUpperCase()}`;
+  const path = `workspaces/${workspace.id}/staffAccounts/${id}`;
+  const profile = STAFF_ROLE_PROFILES[params.staffRoleKey];
+  const duties = (params.assignedDuties?.length ? params.assignedDuties : profile.defaultDuties)
+    .map((d) => clampString(d, 160))
+    .filter(Boolean)
+    .slice(0, 10);
+
+  const nextEmails = mergeAllowedEmails(workspace.ownerEmail, [...workspace.allowedEmails, email]);
+
+  try {
+    await setDoc(doc(db, 'workspaces', workspace.id, 'staffAccounts', id), {
+      id,
+      workspaceId: workspace.id,
+      ownerUid: workspace.ownerUid,
+      allowedEmails: nextEmails,
+      email: clampString(email, 160),
+      displayName: clampString(params.displayName, 120),
+      role: clampString(params.role || profile.title, 120),
+      staffRoleKey: params.staffRoleKey,
+      assignedDuties: duties.length ? duties : [profile.title],
+      accessLevel: 'Level 1 — Rollero OS Governance',
+      isBetaTestAccount: Boolean(params.isBetaTestAccount),
+      status: 'Active',
+      notes: clampString(params.notes ?? '', 320),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    if (nextEmails.length !== workspace.allowedEmails.length) {
+      await updateWorkspaceAllowedEmails(workspace, nextEmails, actor);
+    }
+    await appendAuditEvent(
+      workspace,
+      actor,
+      'client-onboarding',
+      'ROLLERO-STAFF',
+      'Staff Seat Provisioned',
+      `Provisioned Level 1 seat for ${email} (${profile.shortLabel}).`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateStaffAccount(
+  workspace: GovernanceWorkspace,
+  staffId: string,
+  patch: Partial<Pick<StaffAccount, 'displayName' | 'role' | 'staffRoleKey' | 'assignedDuties' | 'isBetaTestAccount' | 'status' | 'notes'>>,
+  actor: PartnerName
+): Promise<void> {
+  const path = `workspaces/${workspace.id}/staffAccounts/${staffId}`;
+  const payload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (patch.displayName !== undefined) payload.displayName = clampString(patch.displayName, 120);
+  if (patch.role !== undefined) payload.role = clampString(patch.role, 120);
+  if (patch.staffRoleKey !== undefined) payload.staffRoleKey = patch.staffRoleKey;
+  if (patch.assignedDuties !== undefined) {
+    const clean = patch.assignedDuties.map((d) => clampString(d, 160)).filter(Boolean).slice(0, 10);
+    if (clean.length > 0) payload.assignedDuties = clean;
+  }
+  if (patch.isBetaTestAccount !== undefined) payload.isBetaTestAccount = patch.isBetaTestAccount;
+  if (patch.status !== undefined) payload.status = patch.status;
+  if (patch.notes !== undefined) payload.notes = clampString(patch.notes, 320);
+
+  try {
+    await updateDoc(doc(db, 'workspaces', workspace.id, 'staffAccounts', staffId), payload);
+    await appendAuditEvent(
+      workspace,
+      actor,
+      'client-onboarding',
+      staffId,
+      'Staff Role Updated',
+      `Updated Level 1 staff role/duties configuration for ${staffId}.`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function saveOverseenAsset(
+  workspace: GovernanceWorkspace,
+  assetId: string,
+  patch: Partial<
+    Pick<
+      OverseenAsset,
+      | 'name'
+      | 'connectionStatus'
+      | 'environment'
+      | 'repositoryUrl'
+      | 'productionUrl'
+      | 'firebaseProjectId'
+      | 'overseenModules'
+      | 'clientOnboardingEnabled'
+      | 'leadOperatorEmail'
+      | 'notes'
+    >
+  >,
+  actor: PartnerName
+): Promise<void> {
+  const path = `workspaces/${workspace.id}/overseenAssets/${assetId}`;
+  const payload: Record<string, unknown> = {
+    lastSyncedAt: formatTimestampNow(),
+    updatedAt: serverTimestamp(),
+  };
+  if (patch.name !== undefined) payload.name = clampString(patch.name, 120);
+  if (patch.connectionStatus !== undefined) payload.connectionStatus = patch.connectionStatus;
+  if (patch.environment !== undefined) payload.environment = patch.environment;
+  if (patch.repositoryUrl !== undefined) payload.repositoryUrl = clampString(patch.repositoryUrl, 300);
+  if (patch.productionUrl !== undefined) payload.productionUrl = clampString(patch.productionUrl, 300);
+  if (patch.firebaseProjectId !== undefined) {
+    payload.firebaseProjectId = clampString(patch.firebaseProjectId, 128);
+  }
+  if (patch.overseenModules !== undefined) {
+    payload.overseenModules = patch.overseenModules.map((m) => clampString(m, 32)).filter(Boolean).slice(0, 10);
+  }
+  if (patch.clientOnboardingEnabled !== undefined) {
+    payload.clientOnboardingEnabled = patch.clientOnboardingEnabled;
+  }
+  if (patch.leadOperatorEmail !== undefined) {
+    payload.leadOperatorEmail = clampString(normalizeEmail(patch.leadOperatorEmail), 160);
+  }
+  if (patch.notes !== undefined) payload.notes = clampString(patch.notes, 600);
+
+  try {
+    await updateDoc(doc(db, 'workspaces', workspace.id, 'overseenAssets', assetId), payload);
+    await appendAuditEvent(
+      workspace,
+      actor,
+      'client-onboarding',
+      assetId,
+      'Overseen Asset Updated',
+      `Updated Rollero OS overseen project link (${patch.connectionStatus ?? 'Settings Saved'}) for ${assetId}.`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function createClientAccount(
+  workspace: GovernanceWorkspace,
+  params: {
+    clientEmail: string;
+    clientName: string;
+    organizationName: string;
+    clientRoleKey: ClientRoleKey;
+    assignedDuties?: string[];
+    assetId: string;
+    assetName: string;
+    enabledModules: string[];
+    unitAllocation: number;
+    status: ClientAccount['status'];
+    onboardedBy: string;
+    notes: string;
+  },
+  actor: PartnerName
+): Promise<void> {
+  const id = `CLI-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+  const path = `clientAccounts/${id}`;
+  const profile = CLIENT_ROLE_PROFILES[params.clientRoleKey];
+  const duties = (params.assignedDuties?.length ? params.assignedDuties : profile.defaultDuties)
+    .map((d) => clampString(d, 160))
+    .filter(Boolean)
+    .slice(0, 10);
+  const modules = (params.enabledModules.length ? params.enabledModules : profile.defaultModules)
+    .map((m) => clampString(m, 32))
+    .filter(Boolean)
+    .slice(0, 10);
+
+  try {
+    await setDoc(doc(db, 'clientAccounts', id), {
+      id,
+      workspaceId: workspace.id,
+      ownerUid: workspace.ownerUid,
+      allowedEmails: workspace.allowedEmails,
+      clientEmail: clampString(normalizeEmail(params.clientEmail), 160),
+      clientName: clampString(params.clientName, 120),
+      organizationName: clampString(params.organizationName, 120),
+      clientRoleKey: params.clientRoleKey,
+      assignedDuties: duties.length ? duties : [profile.title],
+      assetId: params.assetId,
+      assetName: clampString(params.assetName, 120),
+      enabledModules: modules.length ? modules : ['DAVI-01'],
+      unitAllocation: clampUnitAllocation(params.unitAllocation),
+      status: params.status,
+      onboardedBy: clampString(normalizeEmail(params.onboardedBy) || BELINDA_BETA_EMAIL, 160),
+      notes: clampString(params.notes, 500),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await appendAuditEvent(
+      workspace,
+      actor,
+      'client-onboarding',
+      params.assetId,
+      'Client Onboarded (Level 2)',
+      `Provisioned ${normalizeEmail(params.clientEmail)} (${params.organizationName} · ${profile.shortLabel}) on ${params.assetName}.`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateClientAccount(
+  workspace: GovernanceWorkspace,
+  clientId: string,
+  patch: Partial<
+    Pick<
+      ClientAccount,
+      | 'clientEmail'
+      | 'clientName'
+      | 'organizationName'
+      | 'clientRoleKey'
+      | 'assignedDuties'
+      | 'assetId'
+      | 'assetName'
+      | 'enabledModules'
+      | 'unitAllocation'
+      | 'status'
+      | 'onboardedBy'
+      | 'notes'
+    >
+  >,
+  actor: PartnerName
+): Promise<void> {
+  const path = `clientAccounts/${clientId}`;
+  const payload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (patch.clientEmail !== undefined) payload.clientEmail = clampString(normalizeEmail(patch.clientEmail), 160);
+  if (patch.clientName !== undefined) payload.clientName = clampString(patch.clientName, 120);
+  if (patch.organizationName !== undefined) {
+    payload.organizationName = clampString(patch.organizationName, 120);
+  }
+  if (patch.clientRoleKey !== undefined) payload.clientRoleKey = patch.clientRoleKey;
+  if (patch.assignedDuties !== undefined) {
+    const clean = patch.assignedDuties.map((d) => clampString(d, 160)).filter(Boolean).slice(0, 10);
+    if (clean.length > 0) payload.assignedDuties = clean;
+  }
+  if (patch.assetId !== undefined) payload.assetId = patch.assetId;
+  if (patch.assetName !== undefined) payload.assetName = clampString(patch.assetName, 120);
+  if (patch.enabledModules !== undefined) {
+    const clean = patch.enabledModules.map((m) => clampString(m, 32)).filter(Boolean).slice(0, 10);
+    if (clean.length > 0) payload.enabledModules = clean;
+  }
+  if (patch.unitAllocation !== undefined) {
+    payload.unitAllocation = clampUnitAllocation(patch.unitAllocation);
+  }
+  if (patch.status !== undefined) payload.status = patch.status;
+  if (patch.onboardedBy !== undefined) payload.onboardedBy = clampString(normalizeEmail(patch.onboardedBy), 160);
+  if (patch.notes !== undefined) payload.notes = clampString(patch.notes, 500);
+
+  try {
+    await updateDoc(doc(db, 'clientAccounts', clientId), payload);
+    await appendAuditEvent(
+      workspace,
+      actor,
+      'client-onboarding',
+      patch.assetId ?? 'ENT-001',
+      'Client Entitlement Updated',
+      `Updated Level 2 onboarding seat ${clientId}${patch.status ? ` (${patch.status})` : ''}.`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function removeClientAccount(
+  workspace: GovernanceWorkspace,
+  client: ClientAccount,
+  actor: PartnerName
+): Promise<void> {
+  const path = `clientAccounts/${client.id}`;
+  try {
+    await deleteDoc(doc(db, 'clientAccounts', client.id));
+    await appendAuditEvent(
+      workspace,
+      actor,
+      'client-onboarding',
+      client.assetId,
+      'Client Seat Revoked',
+      `Removed Level 2 access for ${client.clientEmail} (${client.organizationName}).`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
