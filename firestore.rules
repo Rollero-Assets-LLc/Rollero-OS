@@ -64,6 +64,10 @@ service cloud.firestore {
       return id is string && id.size() >= 5 && id.size() <= 16 && id.matches('^ENT-[0-9]{3}$');
     }
 
+    function isValidAssetRef(id) {
+      return id is string && id.size() >= 5 && id.size() <= 16 && id.matches('^(ENT|NEWS)-[0-9]{3}$');
+    }
+
     function isValidDaviId(id) {
       return id is string && id.size() >= 5 && id.size() <= 16 && id.matches('^DAVI-[0-9]{2}$');
     }
@@ -318,7 +322,7 @@ service cloud.firestore {
         && isValidPartner(data.actor)
         && data.module in [
           'overview', 'portfolio', 'stage-gates', 'shared-platforms',
-          'ip-compliance', 'capital-partners', 'financials', 'client-onboarding', 'audit-trail'
+          'ip-compliance', 'capital-partners', 'financials', 'client-onboarding', 'rollero-news', 'audit-trail'
         ]
         && data.entityId is string && data.entityId.size() >= 3 && data.entityId.size() <= 32
         && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
@@ -402,7 +406,7 @@ service cloud.firestore {
         && isValidId(data.workspaceId)
         && isValidId(data.ownerUid)
         && isValidAllowedEmails(data.allowedEmails)
-        && isValidEntityId(data.entityId)
+        && isValidAssetRef(data.entityId)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
         && data.connectionStatus in ['Awaiting Project Access', 'Connected', 'Telemetry Active', 'Paused']
         && data.environment in ['Sandbox / Beta', 'Staging', 'Production']
@@ -436,9 +440,9 @@ service cloud.firestore {
         && data.clientEmail is string && data.clientEmail.size() >= 3 && data.clientEmail.size() <= 160
         && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
         && data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120
-        && data.clientRoleKey in ['portfolio-owner', 'property-manager', 'compliance-finance', 'maintenance-ops']
+        && data.clientRoleKey in ['portfolio-owner', 'property-manager', 'compliance-finance', 'maintenance-ops', 'news-reader', 'news-contributor']
         && isValidDutyArray(data.assignedDuties)
-        && isValidEntityId(data.assetId)
+        && isValidAssetRef(data.assetId)
         && data.assetName is string && data.assetName.size() >= 1 && data.assetName.size() <= 120
         && isValidModuleArray(data.enabledModules)
         && data.unitAllocation is number && data.unitAllocation >= 1 && data.unitAllocation <= 1000000

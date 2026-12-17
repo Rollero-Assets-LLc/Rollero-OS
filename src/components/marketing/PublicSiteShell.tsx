@@ -1,18 +1,40 @@
 import { useEffect, useState } from 'react';
+import { ClientAccount, OverseenAsset, UserAccessLevel } from '../../types/governance';
+import { getPortalProjectFromPage, PortalProjectTarget } from '../../utils/domainRouting';
 import { AboutUsPage } from './AboutUsPage';
 import { DaviEcosystemPage } from './DaviEcosystemPage';
 import { HomeLandingPage } from './HomeLandingPage';
 import { LandingHeader, MarketingPageId } from './LandingHeader';
+import { RolleroNewsPublicView } from './RolleroNewsPublicView';
 import { RolleroOsPage } from './RolleroOsPage';
 
 interface PublicSiteShellProps {
-  onOpenPortal: () => void;
+  activePage: MarketingPageId;
+  onNavigatePage: (page: MarketingPageId) => void;
+  onOpenPortal: (targetProject?: PortalProjectTarget | null) => void;
+  onOpenOnboarding?: () => void;
   isSignedIn: boolean;
+  userEmail?: string;
+  userLevel?: UserAccessLevel | null;
+  overseenAssets?: OverseenAsset[];
+  clientAccounts?: ClientAccount[];
+  clientEntitlements?: ClientAccount[];
   onSignOut?: () => Promise<void>;
 }
 
-export function PublicSiteShell({ onOpenPortal, isSignedIn, onSignOut }: PublicSiteShellProps) {
-  const [activePage, setActivePage] = useState<MarketingPageId>('overview');
+export function PublicSiteShell({
+  activePage,
+  onNavigatePage,
+  onOpenPortal,
+  onOpenOnboarding,
+  isSignedIn,
+  userEmail = '',
+  userLevel = null,
+  overseenAssets = [],
+  clientAccounts = [],
+  clientEntitlements = [],
+  onSignOut,
+}: PublicSiteShellProps) {
   const [pendingSectionId, setPendingSectionId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,26 +50,54 @@ export function PublicSiteShell({ onOpenPortal, isSignedIn, onSignOut }: PublicS
   }, [activePage, pendingSectionId]);
 
   function handleNavigatePage(page: MarketingPageId, sectionId?: string) {
-    setActivePage(page);
+    onNavigatePage(page);
     setPendingSectionId(sectionId ?? null);
   }
+
+  const currentPortalProject = getPortalProjectFromPage(activePage);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <LandingHeader
         activePage={activePage}
         onNavigatePage={handleNavigatePage}
-        onOpenPortal={onOpenPortal}
+        onOpenPortal={() => onOpenPortal(currentPortalProject)}
         isSignedIn={isSignedIn}
       />
 
       <main className="flex-1">
-        {activePage === 'overview' && <HomeLandingPage onNavigatePage={handleNavigatePage} />}
+        {activePage === 'overview' && (
+          <HomeLandingPage
+            onNavigatePage={handleNavigatePage}
+            onOpenProjectPortal={(project) => onOpenPortal(project)}
+          />
+        )}
         {activePage === 'about' && <AboutUsPage onNavigatePage={handleNavigatePage} />}
         {activePage === 'davi-ecosystem' && (
-          <DaviEcosystemPage onNavigatePage={handleNavigatePage} />
+          <DaviEcosystemPage
+            onNavigatePage={handleNavigatePage}
+            onOpenPortal={() => onOpenPortal('davi-ecosystem')}
+          />
         )}
-        {activePage === 'rollero-os' && <RolleroOsPage onNavigatePage={handleNavigatePage} />}
+        {activePage === 'rollero-os' && (
+          <RolleroOsPage
+            onNavigatePage={handleNavigatePage}
+            onOpenPortal={() => onOpenPortal('rollero-os')}
+          />
+        )}
+        {activePage === 'rollero-news' && (
+          <RolleroNewsPublicView
+            isSignedIn={isSignedIn}
+            userEmail={userEmail}
+            userLevel={userLevel}
+            overseenAssets={overseenAssets}
+            clientAccounts={clientAccounts}
+            clientEntitlements={clientEntitlements}
+            onOpenPortalForNews={() => onOpenPortal('rollero-news')}
+            onOpenPortal={() => onOpenPortal('rollero-news')}
+            onOpenOnboarding={onOpenOnboarding ?? (() => onOpenPortal('rollero-news'))}
+          />
+        )}
       </main>
 
       <footer className="bg-white border-t border-slate-200">
@@ -55,7 +105,7 @@ export function PublicSiteShell({ onOpenPortal, isSignedIn, onSignOut }: PublicS
           <div>
             <div className="font-display text-sm font-bold text-slate-900">ROLLERO Assets</div>
             <div className="text-xs text-slate-500 mt-1">
-              Applied AI Process Automation &amp; Enterprise Operating Software
+              Applied AI Process Automation &amp; Enterprise Operating Software · www.rolleroassets.com
             </div>
           </div>
 
@@ -90,7 +140,14 @@ export function PublicSiteShell({ onOpenPortal, isSignedIn, onSignOut }: PublicS
             </button>
             <button
               type="button"
-              onClick={onOpenPortal}
+              onClick={() => handleNavigatePage('rollero-news')}
+              className="hover:text-slate-900"
+            >
+              Rollero Magazine
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenPortal(currentPortalProject)}
               className="text-slate-900 hover:text-blue-700"
             >
               {isSignedIn ? 'Open Portal' : 'Portal Sign In'}

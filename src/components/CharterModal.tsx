@@ -26,7 +26,7 @@ export function CharterModal({ open, onClose }: CharterModalProps) {
               Master Governance Package — ROLLERO Assets LLC
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              Ref: ENT-001 to ENT-020 · Part I Umbrella Partnership & Part II IP Assignment
+              Ref: ENT-001 to ENT-004 · Part I Umbrella Partnership & Part II IP Assignment
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">

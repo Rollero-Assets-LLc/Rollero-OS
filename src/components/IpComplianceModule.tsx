@@ -1,6 +1,7 @@
-import { FileText } from 'lucide-react';
+import { ExternalLink, FileText, Globe } from 'lucide-react';
 import { useState } from 'react';
 import { PortfolioEntity } from '../types/governance';
+import { DOMAIN_REGISTRY_LIST, MarketingPageId } from '../utils/domainRouting';
 import { StandingIndicator } from './StatusText';
 
 interface IpComplianceModuleProps {
@@ -11,6 +12,7 @@ interface IpComplianceModuleProps {
   ) => Promise<void>;
   onOpenCharterModal: () => void;
   onInspectEntity: (entityId: string) => void;
+  onPreviewSubdomain?: (page: MarketingPageId) => void;
 }
 
 export function IpComplianceModule({
@@ -18,6 +20,7 @@ export function IpComplianceModule({
   onToggleComplianceField,
   onOpenCharterModal,
   onInspectEntity,
+  onPreviewSubdomain,
 }: IpComplianceModuleProps) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
@@ -38,7 +41,7 @@ export function IpComplianceModule({
           </h2>
           <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
             All proprietary codebases, algorithms, designs, patents, trademarks, domains, and
-            documentation developed across ENT-001 through ENT-020 vest exclusively under ROLLERO
+            documentation developed across ENT-001 through ENT-004 vest exclusively under ROLLERO
             Assets LLC control.
           </p>
         </div>
@@ -126,6 +129,67 @@ export function IpComplianceModule({
                   })}
                   <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums whitespace-nowrap">
                     {entity.lastReviewed}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Firebase Hosting & Subdomain Architecture Register */}
+      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-1.5 text-xs font-medium text-blue-700">
+              <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Firebase Hosting Custom Domains · Project organic-computing-xv85f</span>
+            </div>
+            <h3 className="font-display text-base font-semibold text-slate-900 mt-1">
+              www.rolleroassets.com &amp; Project Subdomain Routing
+            </h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Connect each subdomain in Firebase Hosting Console and DNS registrar; Portal Sign In
+              on every project opens that project&apos;s software login directly.
+            </p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                <th className="py-3 px-4 whitespace-nowrap">Host / Subdomain</th>
+                <th className="py-3 px-4 whitespace-nowrap">Project Experience</th>
+                <th className="py-3 px-4 whitespace-nowrap">Portal Sign In Destination</th>
+                <th className="py-3 px-4 whitespace-nowrap">DNS &amp; Auth Status</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Inspect</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 text-xs">
+              {DOMAIN_REGISTRY_LIST.map((route) => (
+                <tr key={route.id} className="hover:bg-slate-50">
+                  <td className="py-3 px-4 font-mono font-medium text-slate-900 whitespace-nowrap">
+                    {route.hostname}
+                  </td>
+                  <td className="py-3 px-4 text-slate-700 whitespace-nowrap">{route.label}</td>
+                  <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                    {route.softwareTitle}
+                  </td>
+                  <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                    App Route Active · Add CNAME/A in Firebase
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    {onPreviewSubdomain && (
+                      <button
+                        type="button"
+                        onClick={() => onPreviewSubdomain(route.marketingPage)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800 cursor-pointer"
+                      >
+                        <span>Open View</span>
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

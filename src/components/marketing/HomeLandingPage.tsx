@@ -1,29 +1,14 @@
-import { ArrowRight, CheckCircle2, ExternalLink } from 'lucide-react';
-import { FormEvent, useMemo, useState } from 'react';
-import { DAVI_APP_URL, INITIAL_ENTITIES } from '../../data/rolleroPortfolio';
+import { ArrowRight, CheckCircle2, LogIn } from 'lucide-react';
+import { FormEvent, useState } from 'react';
+import { INITIAL_ENTITIES } from '../../data/rolleroPortfolio';
+import { PortalProjectTarget } from '../../utils/domainRouting';
 import { MarketingPageId } from './LandingHeader';
 import { MarketingImage } from './MarketingImage';
 
 interface HomeLandingPageProps {
   onNavigatePage: (page: MarketingPageId, sectionId?: string) => void;
+  onOpenProjectPortal?: (project: PortalProjectTarget) => void;
 }
-
-type PortfolioSector = 'all' | 'applied-ai' | 'core-infra' | 'data-compute';
-
-const SECTOR_GROUPS: Record<Exclude<PortfolioSector, 'all'>, { label: string; ids: string[] }> = {
-  'applied-ai': {
-    label: 'Applied AI & Vertical Software',
-    ids: ['ENT-001', 'ENT-003', 'ENT-006', 'ENT-007', 'ENT-014', 'ENT-017', 'ENT-018'],
-  },
-  'core-infra': {
-    label: 'Core OS, Security & Orchestration',
-    ids: ['ENT-011', 'ENT-013', 'ENT-015', 'ENT-020', 'ENT-005', 'ENT-012'],
-  },
-  'data-compute': {
-    label: 'Data, Telemetry & Grid Compute',
-    ids: ['ENT-002', 'ENT-004', 'ENT-008', 'ENT-009', 'ENT-010', 'ENT-016', 'ENT-019'],
-  },
-};
 
 const PROCESS_IMPROVEMENTS = [
   {
@@ -42,38 +27,26 @@ const PROCESS_IMPROVEMENTS = [
   },
   {
     index: '03.',
-    title: 'Autonomous Campaign & Workflow Execution',
-    before: 'Disconnected point apps requiring constant manual handoffs and agency retainers.',
+    title: 'Embedded Platform AI & Multi-Channel Execution',
+    before: 'Disconnected tools across healthcare, legal, education, media, and social growth workflows.',
     withAi:
-      'OmniFlow AI agents coordinate multi-step tasks across marketing, leasing, and maintenance SLAs.',
+      'OmniFlow embeds custom AI agent workflows into existing platforms while HivePilot & ClarityStem automate content.',
   },
 ];
 
-function cleanProductName(name: string): string {
-  return name.replace(/,?\s+LLC$/i, '');
-}
-
-export function HomeLandingPage({ onNavigatePage }: HomeLandingPageProps) {
-  const [sector, setSector] = useState<PortfolioSector>('all');
-  const [showAllSystems, setShowAllSystems] = useState(false);
+export function HomeLandingPage({ onNavigatePage, onOpenProjectPortal }: HomeLandingPageProps) {
   const [name, setName] = useState('');
   const [organization, setOrganization] = useState('');
   const [email, setEmail] = useState('');
-  const [interest, setInterest] = useState('Davi AI Portfolio Ecosystem');
+  const [interest, setInterest] = useState('Davi Ecosystem');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const visibleEntities = useMemo(() => {
-    if (sector === 'all') {
-      return showAllSystems ? INITIAL_ENTITIES : INITIAL_ENTITIES.slice(0, 8);
-    }
-    const allowed = new Set(SECTOR_GROUPS[sector].ids);
-    return INITIAL_ENTITIES.filter((e) => allowed.has(e.id));
-  }, [sector, showAllSystems]);
+  const visibleEntities = INITIAL_ENTITIES;
 
   function handleSelectSolutionInquiry(productName: string) {
-    setInterest(cleanProductName(productName));
+    setInterest(productName);
     const el = document.getElementById('contact-briefing');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
@@ -112,10 +85,11 @@ export function HomeLandingPage({ onNavigatePage }: HomeLandingPageProps) {
                 Implementing practical AI to automate complex business processes.
               </h1>
               <p className="text-base text-slate-600 leading-relaxed mt-5 max-w-[58ch]">
-                ROLLERO Assets builds specialized artificial intelligence software that eliminates
-                manual bottlenecks across property management, marketing operations, financial
-                reconciliation, and day-to-day enterprise execution—replacing fragmented legacy
-                tools with cohesive autonomous workflows.
+                ROLLERO Assets builds specialized artificial intelligence software across four
+                active platforms—Davi Ecosystem for property operations, ClarityStem for audio
+                layer &amp; voice separation, HivePilot for autonomous multi-platform social
+                strategy, and OmniFlow for embedding AI workflows into healthcare, legal, and
+                education systems.
               </p>
             </div>
 
@@ -184,12 +158,14 @@ export function HomeLandingPage({ onNavigatePage }: HomeLandingPageProps) {
             </div>
           </div>
           <div className="p-5">
-            <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">20</div>
+            <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+              {INITIAL_ENTITIES.length}
+            </div>
             <div className="text-xs font-medium text-slate-900 mt-1">
-              Focused Software Systems
+              Active AI Software Systems
             </div>
             <div className="text-xs text-slate-500 mt-0.5">
-              Applied AI, security, analytics, and operational infrastructure
+              Davi Ecosystem, ClarityStem, HivePilot &amp; OmniFlow
             </div>
           </div>
         </div>
@@ -334,8 +310,8 @@ export function HomeLandingPage({ onNavigatePage }: HomeLandingPageProps) {
               <p className="text-sm text-slate-600 leading-relaxed mt-3 max-w-[65ch]">
                 Faster processes never require loosening controls. Under Managing Partners Pedro
                 Guerrero-Davidson (CEO) and Belinda Nanez (Project Manager), every ROLLERO platform
-                enforces cryptographic storage (ObsidianVault), zero-trust perimeter defense
-                (ZephyrShield), and deterministic audit trails on automated actions.
+                enforces encrypted data custody, zero-trust perimeter defense, and deterministic
+                audit trails across all automated actions.
               </p>
             </div>
             <div className="mt-6 pt-5 border-t border-slate-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600">
@@ -399,15 +375,16 @@ export function HomeLandingPage({ onNavigatePage }: HomeLandingPageProps) {
                 <span>Explore Davi Solutions &amp; Savings</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
-              <a
-                href={DAVI_APP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-800 whitespace-nowrap"
-              >
-                <span>Log In to Davi</span>
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
+              {onOpenProjectPortal && (
+                <button
+                  type="button"
+                  onClick={() => onOpenProjectPortal('davi-ecosystem')}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-800 whitespace-nowrap cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Portal Sign In</span>
+                </button>
+              )}
             </div>
           </article>
 
@@ -451,93 +428,69 @@ export function HomeLandingPage({ onNavigatePage }: HomeLandingPageProps) {
         </div>
       </section>
 
-      {/* 4. Applied AI Software Directory */}
+      {/* 4. Active Projects Directory */}
       <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white border border-slate-200 rounded-lg p-6 sm:p-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200">
             <div>
               <div className="text-xs font-medium text-slate-500">
-                Specialized Software Systems
+                Active Software Portfolio
               </div>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 mt-1">
-                The ROLLERO AI &amp; Infrastructure Suite
+                Active ROLLERO AI Platforms
               </h2>
             </div>
 
-            <div
-              className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg self-start"
-              role="tablist"
-              aria-label="Filter software platforms by category"
-            >
-              {(
-                [
-                  { id: 'all', label: 'All 20 Solutions' },
-                  { id: 'applied-ai', label: 'Applied AI & SaaS' },
-                  { id: 'core-infra', label: 'Core OS & Security' },
-                  { id: 'data-compute', label: 'Data & Compute' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={sector === tab.id}
-                  onClick={() => setSector(tab.id)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                    sector === tab.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <span className="text-xs font-medium text-slate-500">
+              {INITIAL_ENTITIES.length} active software products managed under Rollero OS
+            </span>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 divide-y md:divide-y-0">
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {visibleEntities.map((entity) => {
               const isDavi = entity.id === 'ENT-001';
-              const isRolleroOs = entity.id === 'ENT-015';
-              const displayName = cleanProductName(entity.name);
               return (
                 <div
                   key={entity.id}
-                  className="py-4 border-b border-slate-200 flex flex-col justify-between"
+                  className="py-4 border-b lg:border-b-0 border-slate-200 flex flex-col justify-between"
                 >
                   <div>
                     <div className="text-xs text-slate-500 font-mono tabular-nums">
                       {entity.platform} · {entity.stage}
                     </div>
-                    <div className="font-display text-sm font-semibold text-slate-900 mt-1">
-                      {displayName}
+                    <div className="font-display text-base font-semibold text-slate-900 mt-1.5">
+                      {entity.name}
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed mt-1">
+                    <p className="text-xs text-slate-600 leading-relaxed mt-2">
                       {entity.productDescription}
                     </p>
                   </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-3">
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
                     {isDavi ? (
-                      <button
-                        type="button"
-                        onClick={() => onNavigatePage('davi-ecosystem')}
-                        className="text-xs font-semibold text-blue-700 hover:text-blue-800 text-left"
-                      >
-                        Solutions &amp; Cost Savings
-                      </button>
-                    ) : isRolleroOs ? (
-                      <button
-                        type="button"
-                        onClick={() => onNavigatePage('rollero-os')}
-                        className="text-xs font-semibold text-blue-700 hover:text-blue-800 text-left"
-                      >
-                        Platform Architecture
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onNavigatePage('davi-ecosystem')}
+                          className="text-xs font-semibold text-blue-700 hover:text-blue-800 text-left"
+                        >
+                          Solutions &amp; Cost Savings
+                        </button>
+                        {onOpenProjectPortal && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenProjectPortal('davi-ecosystem')}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-blue-700 cursor-pointer"
+                          >
+                            <LogIn className="w-3 h-3" aria-hidden="true" />
+                            <span>Portal Sign In</span>
+                          </button>
+                        )}
+                      </>
                     ) : (
                       <button
                         type="button"
                         onClick={() => handleSelectSolutionInquiry(entity.name)}
-                        className="text-xs font-medium text-slate-600 hover:text-blue-700 text-left"
+                        className="text-xs font-semibold text-blue-700 hover:text-blue-800 text-left"
                       >
                         Request Workflow Demo
                       </button>
@@ -547,21 +500,6 @@ export function HomeLandingPage({ onNavigatePage }: HomeLandingPageProps) {
               );
             })}
           </div>
-
-          {sector === 'all' && (
-            <div className="mt-5 flex items-center justify-between gap-4">
-              <span className="text-xs text-slate-500">
-                Showing {visibleEntities.length} of {INITIAL_ENTITIES.length} systems
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowAllSystems((prev) => !prev)}
-                className="text-xs font-semibold text-blue-700 hover:text-blue-800 whitespace-nowrap"
-              >
-                {showAllSystems ? 'Show fewer systems' : `View all ${INITIAL_ENTITIES.length} systems`}
-              </button>
-            </div>
-          )}
         </div>
       </section>
 
@@ -575,9 +513,9 @@ export function HomeLandingPage({ onNavigatePage }: HomeLandingPageProps) {
                 Schedule a product walkthrough or AI workflow assessment
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed mt-3">
-                Tell us which manual workflows or disconnected tools are slowing down your team.
-                We will walk through how Davi Ecosystem, Gavi AI Marketing, or OmniFlow AI can
-                automate those processes and cut annual software spend.
+                Tell us which manual workflows or platform bottlenecks are slowing down your team.
+                We will walk through how Davi Ecosystem, ClarityStem, HivePilot, or OmniFlow can
+                integrate directly into your operations.
               </p>
             </div>
 
@@ -680,26 +618,12 @@ export function HomeLandingPage({ onNavigatePage }: HomeLandingPageProps) {
                       onChange={(e) => setInterest(e.target.value)}
                       className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md"
                     >
-                      <option value="Davi AI Portfolio Ecosystem">
-                        Davi AI Portfolio Ecosystem
-                      </option>
-                      <option value="Gavi AI Marketing">Gavi AI Marketing</option>
+                      {INITIAL_ENTITIES.map((ent) => (
+                        <option key={ent.id} value={ent.name}>
+                          {ent.name}
+                        </option>
+                      ))}
                       <option value="Rollero OS">Rollero OS</option>
-                      <option value="OmniFlow AI Engine">OmniFlow AI Engine</option>
-                      {INITIAL_ENTITIES.filter(
-                        (e) =>
-                          e.id !== 'ENT-001' &&
-                          e.id !== 'ENT-006' &&
-                          e.id !== 'ENT-013' &&
-                          e.id !== 'ENT-015'
-                      ).map((ent) => {
-                        const clean = cleanProductName(ent.name);
-                        return (
-                          <option key={ent.id} value={clean}>
-                            {clean}
-                          </option>
-                        );
-                      })}
                     </select>
                   </div>
                 </div>

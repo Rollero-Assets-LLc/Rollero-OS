@@ -1,11 +1,8 @@
 import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
+import { MarketingPageId } from '../../utils/domainRouting';
 
-export type MarketingPageId =
-  | 'overview'
-  | 'about'
-  | 'davi-ecosystem'
-  | 'rollero-os';
+export type { MarketingPageId };
 
 interface LandingHeaderProps {
   activePage: MarketingPageId;
@@ -19,6 +16,7 @@ const NAV_ITEMS: { id: MarketingPageId; label: string }[] = [
   { id: 'about', label: 'About Us' },
   { id: 'davi-ecosystem', label: 'Davi Ecosystem' },
   { id: 'rollero-os', label: 'Rollero OS' },
+  { id: 'rollero-news', label: 'Rollero Magazine' },
 ];
 
 export function LandingHeader({

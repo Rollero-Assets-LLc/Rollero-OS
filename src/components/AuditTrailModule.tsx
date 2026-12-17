@@ -58,6 +58,9 @@ export function AuditTrailModule({ events, onExportAuditCsv }: AuditTrailModuleP
             <option value="ip-compliance">IP & Compliance</option>
             <option value="capital-partners">Capital & Partners</option>
             <option value="financials">Financials & P&L</option>
+            <option value="client-onboarding">Onboarding & Assets</option>
+            <option value="rollero-news">RolleroNews</option>
+            <option value="audit-trail">Activity Log</option>
           </select>
 
           <button

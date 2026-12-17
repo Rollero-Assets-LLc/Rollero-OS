@@ -18,6 +18,7 @@ const MODULE_TITLES: Record<GovernanceModuleId, string> = {
   portfolio: 'Software Products Directory',
   'stage-gates': 'Release Approvals',
   'shared-platforms': 'Shared Tech & Davi Suite',
+  'rollero-news': 'RolleroNews · Access & Editorial',
   'ip-compliance': 'IP & Security Compliance',
   'capital-partners': 'Budgets & Partner Decisions',
   financials: 'Financials & P&L',

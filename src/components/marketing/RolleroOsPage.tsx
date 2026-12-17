@@ -1,10 +1,11 @@
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { MarketingPageId } from './LandingHeader';
 import { MarketingImage } from './MarketingImage';
 
 interface RolleroOsPageProps {
   onNavigatePage: (page: MarketingPageId, sectionId?: string) => void;
+  onOpenPortal?: () => void;
 }
 
 interface OsLayer {
@@ -49,14 +50,14 @@ const OS_LAYERS: OsLayer[] = [
   {
     id: 'rollero-os-telemetry',
     index: '03.',
-    name: 'Information & Orchestration Bridge',
-    division: 'OmniFlow AI & MetricsVault Integration',
+    name: 'OmniFlow & Workflow Telemetry Bridge',
+    division: 'OmniFlow Orchestration Layer',
     summary:
-      'Connects every interface running on Rollero OS directly to OmniFlow AI Engine task routing, ChronoDash time-series analytics, and MetricsVault enterprise reporting.',
+      'Connects every interface running on Rollero OS directly to OmniFlow AI agent workflows, operational telemetry, and cross-platform execution across healthcare, legal, education, and property systems.',
     capabilities: [
-      'Native event bus to OmniFlow AI multi-agent workflows',
+      'Native event bus to OmniFlow multi-agent workflow pipelines',
       'Standardized audit event logging and operational metrics capture',
-      'Real-time cross-division reporting and financial telemetry feeds',
+      'Real-time status reporting and SLA tracking across active products',
     ],
     targets: 'Cloud API · Multi-Agent Pipelines',
   },
@@ -64,42 +65,42 @@ const OS_LAYERS: OsLayer[] = [
     id: 'security-custody',
     index: '04.',
     name: 'Zero-Trust Perimeter & Key Custody',
-    division: 'ZephyrShield & ObsidianVault Layer',
+    division: 'Rollero OS Security Boundary',
     summary:
-      'Enforces cryptographic storage and automated threat mitigation at the operating-system boundary so every product inherits enterprise security posture out of the box.',
+      'Enforces encrypted storage, workspace role isolation, and automated security checks at the operating-system boundary so every product inherits institutional security posture out of the box.',
     capabilities: [
-      'Automated perimeter defense and traffic inspection via ZephyrShield',
-      'Hardware-backed key rotation and encrypted archiving via ObsidianVault',
+      'Automated perimeter defense and role-isolated workspace routing',
+      'Encrypted key management and immutable audit log archiving',
       'Strict tenant ownership boundaries enforced at the database layer',
     ],
-    targets: 'Cloud Run · EKS · Edge Gateways',
+    targets: 'Cloud Run · Edge Gateways · Firestore',
   },
 ];
 
 const CONNECTED_SUITES = [
   {
-    name: 'Davi AI Portfolio Ecosystem',
-    entity: 'Property Lifecycle Automation',
+    name: 'Davi Ecosystem',
+    entity: 'Property Lifecycle Automation · Production',
     usage: 'Runs operator, resident, and owner portals atop Rollero OS shell and compliance primitives.',
   },
   {
-    name: 'Gavi AI Marketing Suite',
-    entity: 'Autonomous Campaign & Attribution',
-    usage: 'Uses shared Rollero OS analytics streams and OmniFlow workflow orchestration.',
+    name: 'ClarityStem',
+    entity: 'Audio Layer & Voice Separator · Beta / Pilot',
+    usage: 'Leverages Rollero OS Web and iOS deployment channels, identity controls, and stage-gate tracking.',
   },
   {
-    name: 'ChronoDash Analytics',
-    entity: 'Time-Series Operational Telemetry',
-    usage: 'Embeds time-series visualization components natively inside Web and iOS workspaces.',
+    name: 'HivePilot',
+    entity: 'Autonomous Social Media Agent · Beta / Pilot',
+    usage: 'Uses shared Rollero OS workspace isolation and OmniFlow agent orchestration for multi-platform campaigns.',
   },
   {
-    name: 'Stock Pilot AI',
-    entity: 'Algorithmic Research & Risk Workflows',
-    usage: 'Leverages ObsidianVault audit logs and ZephyrShield API isolation for strategy execution.',
+    name: 'OmniFlow',
+    entity: 'Embedded AI Workflow Automation · Production',
+    usage: 'Implements custom AI agent workflows into existing healthcare, legal, education, and enterprise platforms.',
   },
 ];
 
-export function RolleroOsPage({ onNavigatePage }: RolleroOsPageProps) {
+export function RolleroOsPage({ onNavigatePage, onOpenPortal }: RolleroOsPageProps) {
   const [activeLayerId, setActiveLayerId] = useState<string>(OS_LAYERS[0].id);
   const activeLayer = OS_LAYERS.find((l) => l.id === activeLayerId) ?? OS_LAYERS[0];
 
@@ -127,10 +128,20 @@ export function RolleroOsPage({ onNavigatePage }: RolleroOsPageProps) {
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
+              {onOpenPortal && (
+                <button
+                  type="button"
+                  onClick={onOpenPortal}
+                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <LogIn className="w-4 h-4" aria-hidden="true" />
+                  <span>Portal Sign In · Rollero OS</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigatePage('overview', 'contact-briefing')}
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 <span>Request Rollero OS Briefing</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -172,11 +183,13 @@ export function RolleroOsPage({ onNavigatePage }: RolleroOsPageProps) {
             <div className="text-xs text-slate-500 mt-0.5">Kernel, UI, Telemetry, Security</div>
           </div>
           <div className="p-5">
-            <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">20</div>
+            <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">4</div>
             <div className="text-xs font-medium text-slate-900 mt-1">
-              Portfolio Integration Hooks
+              Active Product Lines
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">Standardized ENT-001 to ENT-020</div>
+            <div className="text-xs text-slate-500 mt-0.5">
+              Davi, ClarityStem, HivePilot &amp; OmniFlow
+            </div>
           </div>
           <div className="p-5">
             <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
@@ -186,7 +199,7 @@ export function RolleroOsPage({ onNavigatePage }: RolleroOsPageProps) {
               Integrated Security Boundary
             </div>
             <div className="text-xs text-slate-500 mt-0.5">
-              ZephyrShield & ObsidianVault native
+              Role isolation &amp; encrypted custody
             </div>
           </div>
         </div>

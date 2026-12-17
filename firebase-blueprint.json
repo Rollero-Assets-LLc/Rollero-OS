@@ -35,7 +35,7 @@
     },
     "PortfolioEntity": {
       "title": "PortfolioEntity",
-      "description": "Operating LLC / division record (ENT-001 through ENT-020) governed under ROLLERO Assets LLC.",
+      "description": "Active software project record (ENT-001 through ENT-004: Davi Ecosystem, ClarityStem, HivePilot, OmniFlow) governed under ROLLERO Assets LLC.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^ENT-[0-9]{3}$" },
@@ -95,7 +95,7 @@
     },
     "DaviSubmodule": {
       "title": "DaviSubmodule",
-      "description": "One of the six core Davi Ecosystem modules owned by Davidson AI LLC (ENT-001).",
+      "description": "One of the six core Davi Ecosystem modules under ENT-001.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^DAVI-[0-9]{2}$" },
@@ -217,7 +217,7 @@
         "actor": { "type": "string", "enum": ["Pedro Guerrero-Davidson", "Belinda Nanez"] },
         "module": {
           "type": "string",
-          "enum": ["overview", "portfolio", "stage-gates", "shared-platforms", "ip-compliance", "capital-partners", "financials", "client-onboarding", "audit-trail"]
+          "enum": ["overview", "portfolio", "stage-gates", "shared-platforms", "ip-compliance", "capital-partners", "financials", "client-onboarding", "rollero-news", "audit-trail"]
         },
         "entityId": { "type": "string", "minLength": 3, "maxLength": 32 },
         "action": { "type": "string", "minLength": 1, "maxLength": 120 },
@@ -322,14 +322,14 @@
     },
     "OverseenAsset": {
       "title": "OverseenAsset",
-      "description": "External product project registered under Rollero OS oversight (starting with Davi AI Portfolio Ecosystem).",
+      "description": "External product project registered under Rollero OS oversight (starting with Davi AI Portfolio Ecosystem and RolleroNews).",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "allowedEmails": { "type": "array" },
-        "entityId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^ENT-[0-9]{3}$" },
+        "entityId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^(ENT|NEWS)-[0-9]{3}$" },
         "name": { "type": "string", "minLength": 1, "maxLength": 120 },
         "connectionStatus": { "type": "string", "enum": ["Awaiting Project Access", "Connected", "Telemetry Active", "Paused"] },
         "environment": { "type": "string", "enum": ["Sandbox / Beta", "Staging", "Production"] },
@@ -377,9 +377,9 @@
         "clientEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
         "clientName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "organizationName": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "clientRoleKey": { "type": "string", "enum": ["portfolio-owner", "property-manager", "compliance-finance", "maintenance-ops"] },
+        "clientRoleKey": { "type": "string", "enum": ["portfolio-owner", "property-manager", "compliance-finance", "maintenance-ops", "news-reader", "news-contributor"] },
         "assignedDuties": { "type": "array", "description": "Bounded list (max 10) of client role operational duties inside the sold software." },
-        "assetId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^ENT-[0-9]{3}$" },
+        "assetId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^(ENT|NEWS)-[0-9]{3}$" },
         "assetName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "enabledModules": { "type": "array" },
         "unitAllocation": { "type": "number" },
@@ -422,11 +422,11 @@
     },
     "/workspaces/{workspaceId}/entities/{entityId}": {
       "schema": { "$ref": "#/entities/PortfolioEntity" },
-      "description": "All 20 operating LLCs (ENT-001 to ENT-020) under a governance workspace."
+      "description": "Active ROLLERO software projects (ENT-001 to ENT-004) under a governance workspace."
     },
     "/workspaces/{workspaceId}/daviModules/{moduleId}": {
       "schema": { "$ref": "#/entities/DaviSubmodule" },
-      "description": "The 6 Davi Ecosystem modules under ENT-001 Davidson AI LLC."
+      "description": "The 6 Davi Ecosystem modules under ENT-001."
     },
     "/workspaces/{workspaceId}/stageGateRequests/{requestId}": {
       "schema": { "$ref": "#/entities/StageGateRequest" },

@@ -21,7 +21,7 @@ interface SharedPlatformsModuleProps {
   onToggleOmniFlowAlignment: (entity: PortfolioEntity) => Promise<void>;
 }
 
-const CORE_INFRA_IDS = ['ENT-013', 'ENT-015', 'ENT-020', 'ENT-011', 'ENT-009'];
+const CORE_INFRA_IDS = ['ENT-004'];
 
 export function SharedPlatformsModule({
   entities,
@@ -81,7 +81,7 @@ export function SharedPlatformsModule({
         <div className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
           {entitiesOnSelectedExternal.length === 0 ? (
             <div className="py-6 text-xs text-slate-500 text-center">
-              No operating LLCs currently use {selectedExternal}.
+              No active projects currently use {selectedExternal}.
             </div>
           ) : (
             entitiesOnSelectedExternal.map((ent) => (
@@ -122,11 +122,11 @@ export function SharedPlatformsModule({
               Section 1.4 · Special Operating Platform
             </div>
             <h2 className="font-display text-base font-semibold text-slate-900 mt-0.5">
-              OmniFlow AI Engine (ENT-013) — Shared Orchestration Backbone
+              OmniFlow (ENT-004) — Shared AI Agent Workflow &amp; Automation Core
             </h2>
             <p className="text-xs text-slate-600 mt-1">
-              Dynamic workflow generation, multi-agent AI task routing, and autonomous step
-              execution across portfolio companies.
+              Implements custom AI agent workflows and automation across existing healthcare,
+              legal, education, and ROLLERO software platforms.
             </p>
           </div>
           <div className="text-xs font-mono text-slate-700 tabular-nums shrink-0">
@@ -205,7 +205,7 @@ export function SharedPlatformsModule({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
             <div className="text-xs font-medium text-slate-500">
-              Section 1.5 · ENT-001 Davidson AI LLC
+              Section 1.5 · ENT-001 Davi Ecosystem
             </div>
             <h2 className="font-display text-base font-semibold text-slate-900 mt-0.5">
               The Davi Ecosystem — Six Core Property & AI Modules
@@ -330,7 +330,7 @@ export function SharedPlatformsModule({
           Core Shared Infrastructure Dependencies
         </h2>
         <p className="text-xs text-slate-500 mt-1">
-          Downstream subsidiary blast radius for core ROLLERO platform divisions.
+          Downstream product dependencies across core ROLLERO workflow infrastructure.
         </p>
 
         <div className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
@@ -357,7 +357,7 @@ export function SharedPlatformsModule({
                   <span className="font-mono font-semibold text-slate-900 tabular-nums">
                     {dependents.length}
                   </span>{' '}
-                  dependent LLCs
+                  dependent products
                   <div className="font-mono text-[11px] text-slate-500 mt-0.5">
                     {dependents.map((d) => d.id).join(', ')}
                   </div>

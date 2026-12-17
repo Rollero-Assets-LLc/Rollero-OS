@@ -10,7 +10,14 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import { CLIENT_ROLE_PROFILES, STAFF_ROLE_PROFILES } from '../data/rolleroPortfolio';
+import {
+  CLIENT_ROLE_PROFILES,
+  getClientRoleProfilesForAsset,
+  ROLLERO_NEWS_ASSET_ID,
+  ROLLERO_NEWS_ASSET_NAME,
+  ROLLERO_NEWS_SUBMODULES,
+  STAFF_ROLE_PROFILES,
+} from '../data/rolleroPortfolio';
 import { BELINDA_BETA_EMAIL, CORPORATE_DOMAIN } from '../firebase';
 import {
   ClientAccount,
@@ -97,45 +104,51 @@ export function OnboardingAndAssetsModule({
   onPreviewClient,
 }: OnboardingAndAssetsModuleProps) {
   const [activeTab, setActiveTab] = useState<OnboardingTab>('clients');
-  const primaryAsset = overseenAssets.find((a) => a.entityId === 'ENT-001') ?? overseenAssets[0];
+  const [selectedAssetId, setSelectedAssetId] = useState<string>(
+    overseenAssets.find((a) => a.entityId === 'ENT-001')?.id ?? overseenAssets[0]?.id ?? 'AST-ENT-001'
+  );
+  const activeAsset =
+    overseenAssets.find((a) => a.id === selectedAssetId) ??
+    overseenAssets.find((a) => a.entityId === 'ENT-001') ??
+    overseenAssets[0];
 
-  // Asset Link Draft State (Davi AI Portfolio Ecosystem #1)
+  // Asset Link Draft State
   const [connectionStatus, setConnectionStatus] = useState<OverseenAsset['connectionStatus']>(
-    primaryAsset?.connectionStatus ?? 'Awaiting Project Access'
+    activeAsset?.connectionStatus ?? 'Awaiting Project Access'
   );
   const [environment, setEnvironment] = useState<OverseenAsset['environment']>(
-    primaryAsset?.environment ?? 'Sandbox / Beta'
+    activeAsset?.environment ?? 'Sandbox / Beta'
   );
-  const [repositoryUrl, setRepositoryUrl] = useState(primaryAsset?.repositoryUrl ?? '');
-  const [productionUrl, setProductionUrl] = useState(primaryAsset?.productionUrl ?? '');
+  const [repositoryUrl, setRepositoryUrl] = useState(activeAsset?.repositoryUrl ?? '');
+  const [productionUrl, setProductionUrl] = useState(activeAsset?.productionUrl ?? '');
   const [firebaseProjectId, setFirebaseProjectId] = useState(
-    primaryAsset?.firebaseProjectId ?? ''
+    activeAsset?.firebaseProjectId ?? ''
   );
   const [leadOperatorEmail, setLeadOperatorEmail] = useState(
-    primaryAsset?.leadOperatorEmail ?? BELINDA_BETA_EMAIL
+    activeAsset?.leadOperatorEmail ?? BELINDA_BETA_EMAIL
   );
-  const [assetNotes, setAssetNotes] = useState(primaryAsset?.notes ?? '');
+  const [assetNotes, setAssetNotes] = useState(activeAsset?.notes ?? '');
   const [overseenModules, setOverseenModules] = useState<string[]>(
-    primaryAsset?.overseenModules ?? daviModules.map((m) => m.id)
+    activeAsset?.overseenModules ?? daviModules.map((m) => m.id)
   );
   const [clientOnboardingEnabled, setClientOnboardingEnabled] = useState(
-    primaryAsset?.clientOnboardingEnabled ?? true
+    activeAsset?.clientOnboardingEnabled ?? true
   );
   const [savingAsset, setSavingAsset] = useState(false);
   const [assetSavedMsg, setAssetSavedMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!primaryAsset) return;
-    setConnectionStatus(primaryAsset.connectionStatus);
-    setEnvironment(primaryAsset.environment);
-    setRepositoryUrl(primaryAsset.repositoryUrl);
-    setProductionUrl(primaryAsset.productionUrl);
-    setFirebaseProjectId(primaryAsset.firebaseProjectId);
-    setLeadOperatorEmail(primaryAsset.leadOperatorEmail);
-    setAssetNotes(primaryAsset.notes);
-    setOverseenModules(primaryAsset.overseenModules);
-    setClientOnboardingEnabled(primaryAsset.clientOnboardingEnabled);
-  }, [primaryAsset]);
+    if (!activeAsset) return;
+    setConnectionStatus(activeAsset.connectionStatus);
+    setEnvironment(activeAsset.environment);
+    setRepositoryUrl(activeAsset.repositoryUrl);
+    setProductionUrl(activeAsset.productionUrl);
+    setFirebaseProjectId(activeAsset.firebaseProjectId);
+    setLeadOperatorEmail(activeAsset.leadOperatorEmail);
+    setAssetNotes(activeAsset.notes);
+    setOverseenModules(activeAsset.overseenModules);
+    setClientOnboardingEnabled(activeAsset.clientOnboardingEnabled);
+  }, [activeAsset]);
 
   // Add Level 1 Staff Form
   const [showNewStaff, setShowNewStaff] = useState(false);
@@ -147,6 +160,7 @@ export function OnboardingAndAssetsModule({
 
   // Add Level 2 Client Form
   const [showNewClient, setShowNewClient] = useState(false);
+  const [selectedClientAssetId, setSelectedClientAssetId] = useState<string>('ENT-001');
   const [clientEmail, setClientEmail] = useState('');
   const [clientName, setClientName] = useState('');
   const [orgName, setOrgName] = useState('');
@@ -158,6 +172,34 @@ export function OnboardingAndAssetsModule({
   const [clientStatus, setClientStatus] = useState<ClientAccount['status']>('Beta Testing');
   const [clientNotes, setClientNotes] = useState('');
   const [clientError, setClientError] = useState<string | null>(null);
+
+  const availableProducts = [
+    {
+      entityId: 'ENT-001',
+      name:
+        overseenAssets.find((a) => a.entityId === 'ENT-001')?.name ??
+        'Davi AI Portfolio Ecosystem',
+    },
+    {
+      entityId: ROLLERO_NEWS_ASSET_ID,
+      name:
+        overseenAssets.find((a) => a.entityId === ROLLERO_NEWS_ASSET_ID)?.name ??
+        ROLLERO_NEWS_ASSET_NAME,
+    },
+  ];
+
+  function handleSelectClientProduct(nextAssetEntityId: string) {
+    setSelectedClientAssetId(nextAssetEntityId);
+    const defaultRole: ClientRoleKey =
+      nextAssetEntityId === ROLLERO_NEWS_ASSET_ID ? 'news-reader' : 'property-manager';
+    setClientRoleKey(defaultRole);
+    setSelectedModules(CLIENT_ROLE_PROFILES[defaultRole].defaultModules);
+    if (nextAssetEntityId === ROLLERO_NEWS_ASSET_ID) {
+      setUnitAllocation('25');
+    } else {
+      setUnitAllocation('150');
+    }
+  }
 
   function handleSelectClientRolePreset(nextRole: ClientRoleKey) {
     setClientRoleKey(nextRole);
@@ -181,11 +223,11 @@ export function OnboardingAndAssetsModule({
 
   async function handleSaveAsset(e: FormEvent) {
     e.preventDefault();
-    if (!primaryAsset) return;
+    if (!activeAsset) return;
     setSavingAsset(true);
     setAssetSavedMsg(null);
     try {
-      await onUpdateAsset(primaryAsset.id, {
+      await onUpdateAsset(activeAsset.id, {
         connectionStatus,
         environment,
         repositoryUrl,
@@ -196,7 +238,7 @@ export function OnboardingAndAssetsModule({
         leadOperatorEmail,
         notes: assetNotes,
       });
-      setAssetSavedMsg('Saved! Davi AI Portfolio Ecosystem is updated in Rollero OS.');
+      setAssetSavedMsg(`Saved! ${activeAsset.name} is updated in Rollero OS.`);
     } finally {
       setSavingAsset(false);
     }
@@ -250,6 +292,8 @@ export function OnboardingAndAssetsModule({
     }
     setClientError(null);
     setBusyKey('new-client');
+    const selectedProduct =
+      availableProducts.find((p) => p.entityId === selectedClientAssetId) ?? availableProducts[0];
     try {
       await onOnboardClient({
         clientEmail: cleanEmail,
@@ -257,8 +301,8 @@ export function OnboardingAndAssetsModule({
         organizationName: orgName.trim(),
         clientRoleKey,
         assignedDuties: CLIENT_ROLE_PROFILES[clientRoleKey].defaultDuties,
-        assetId: primaryAsset?.entityId ?? 'ENT-001',
-        assetName: primaryAsset?.name ?? 'Davi AI Portfolio Ecosystem',
+        assetId: selectedProduct.entityId,
+        assetName: selectedProduct.name,
         enabledModules: selectedModules,
         unitAllocation: Number(unitAllocation) || 100,
         status: clientStatus,
@@ -351,8 +395,8 @@ export function OnboardingAndAssetsModule({
                 Onboarded Clients &amp; Software Role Dashboards
               </h3>
               <p className="text-xs text-slate-600 mt-1">
-                Clients sign in with their own business email and see only the Davi modules and
-                daily workflows for their role.
+                Clients sign in with Email &amp; Password using their provisioned corporate email
+                and see only the Davi or RolleroNews modules and workflows assigned to their role.
               </p>
             </div>
             <button
@@ -373,13 +417,33 @@ export function OnboardingAndAssetsModule({
               <div className="text-xs font-semibold text-slate-900">
                 New Client Onboarding Details
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div>
+                  <label
+                    htmlFor="client-product"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Assigned Product
+                  </label>
+                  <select
+                    id="client-product"
+                    value={selectedClientAssetId}
+                    onChange={(e) => handleSelectClientProduct(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
+                  >
+                    {availableProducts.map((product) => (
+                      <option key={product.entityId} value={product.entityId}>
+                        {product.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div>
                   <label
                     htmlFor="client-email"
                     className="block text-xs font-medium text-slate-700 mb-1"
                   >
-                    Client Email (Their Own Domain)
+                    Client Corporate Email
                   </label>
                   <input
                     id="client-email"
@@ -413,7 +477,9 @@ export function OnboardingAndAssetsModule({
                     htmlFor="client-org"
                     className="block text-xs font-medium text-slate-700 mb-1"
                   >
-                    Company / Property Group
+                    {selectedClientAssetId === ROLLERO_NEWS_ASSET_ID
+                      ? 'Organization / Desk'
+                      : 'Company / Property Group'}
                   </label>
                   <input
                     id="client-org"
@@ -421,7 +487,11 @@ export function OnboardingAndAssetsModule({
                     required
                     value={orgName}
                     onChange={(e) => setOrgName(e.target.value)}
-                    placeholder="Pacific Ridge Holdings"
+                    placeholder={
+                      selectedClientAssetId === ROLLERO_NEWS_ASSET_ID
+                        ? 'Alpine Institutional Research'
+                        : 'Pacific Ridge Holdings'
+                    }
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
                   />
                 </div>
@@ -430,7 +500,9 @@ export function OnboardingAndAssetsModule({
                     htmlFor="client-units"
                     className="block text-xs font-medium text-slate-700 mb-1"
                   >
-                    Property Units
+                    {selectedClientAssetId === ROLLERO_NEWS_ASSET_ID
+                      ? 'Subscriber Seats'
+                      : 'Property Units'}
                   </label>
                   <input
                     id="client-units"
@@ -458,7 +530,7 @@ export function OnboardingAndAssetsModule({
                     onChange={(e) => handleSelectClientRolePreset(e.target.value as ClientRoleKey)}
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
                   >
-                    {Object.values(CLIENT_ROLE_PROFILES).map((p) => (
+                    {getClientRoleProfilesForAsset(selectedClientAssetId).map((p) => (
                       <option key={p.key} value={p.key}>
                         {p.title}
                       </option>
@@ -471,10 +543,15 @@ export function OnboardingAndAssetsModule({
 
                 <div className="lg:col-span-7">
                   <div className="text-xs font-medium text-slate-700 mb-1.5">
-                    Included Davi Modules (Click to customize)
+                    {selectedClientAssetId === ROLLERO_NEWS_ASSET_ID
+                      ? 'Included RolleroNews Sections (Click to customize)'
+                      : 'Included Davi Modules (Click to customize)'}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {daviModules.map((mod) => {
+                    {(selectedClientAssetId === ROLLERO_NEWS_ASSET_ID
+                      ? ROLLERO_NEWS_SUBMODULES
+                      : daviModules
+                    ).map((mod) => {
                       const active = selectedModules.includes(mod.id);
                       return (
                         <button
@@ -565,7 +642,7 @@ export function OnboardingAndAssetsModule({
                   <th className="py-2.5 pr-4">Client Organization &amp; Email</th>
                   <th className="py-2.5 px-4">Role Dashboard</th>
                   <th className="py-2.5 px-4">Modules</th>
-                  <th className="py-2.5 px-4 text-right">Units</th>
+                  <th className="py-2.5 px-4 text-right">Units / Seats</th>
                   <th className="py-2.5 px-4">Status</th>
                   <th className="py-2.5 pl-4 text-right">Actions</th>
                 </tr>
@@ -574,7 +651,12 @@ export function OnboardingAndAssetsModule({
                 {clientAccounts.map((client) => (
                   <tr key={client.id} className="hover:bg-slate-50/70">
                     <td className="py-3.5 pr-4">
-                      <div className="font-medium text-slate-900">{client.organizationName}</div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-slate-900">{client.organizationName}</span>
+                        <span className="text-[11px] font-medium text-blue-700">
+                          · {client.assetName}
+                        </span>
+                      </div>
                       <div className="text-[11px] text-slate-600 mt-0.5">
                         {client.clientName} · <span className="font-mono">{client.clientEmail}</span>
                       </div>
@@ -594,7 +676,7 @@ export function OnboardingAndAssetsModule({
                         }}
                         className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded text-slate-800"
                       >
-                        {Object.values(CLIENT_ROLE_PROFILES).map((p) => (
+                        {getClientRoleProfilesForAsset(client.assetId).map((p) => (
                           <option key={p.key} value={p.key}>
                             {p.shortLabel}
                           </option>
@@ -654,28 +736,64 @@ export function OnboardingAndAssetsModule({
           <div className="mt-4 pt-4 border-t border-slate-200 flex items-center gap-2 text-xs text-slate-500">
             <ShieldCheck className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
             <span>
-              Clients only ever see their own organization and assigned Davi tools—never internal
-              Rollero OS data.
+              Clients only ever see their own organization and assigned Davi or RolleroNews
+              tools—never internal Rollero OS data.
             </span>
           </div>
         </section>
       )}
 
-      {/* TAB 2: Linked Assets (#1 Davi AI Portfolio Ecosystem) */}
+      {/* TAB 2: Linked Assets (Davi AI Portfolio Ecosystem & RolleroNews) */}
       {activeTab === 'assets' && (
         <section className="bg-white border border-slate-200 rounded-lg p-6">
+          {overseenAssets.length > 1 && (
+            <div
+              className="flex flex-wrap items-center gap-2 pb-4 mb-4 border-b border-slate-200"
+              role="tablist"
+              aria-label="Overseen assets selector"
+            >
+              {overseenAssets.map((asset) => {
+                const isSelected = asset.id === activeAsset?.id;
+                return (
+                  <button
+                    key={asset.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      setSelectedAssetId(asset.id);
+                      setAssetSavedMsg(null);
+                    }}
+                    className={`px-3.5 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
+                      isSelected
+                        ? 'bg-slate-900 border-slate-900 text-white'
+                        : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span>{asset.name}</span>
+                    <span className={`ml-2 font-mono text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                      {asset.entityId} · {asset.connectionStatus}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200">
             <div>
               <div className="text-xs font-medium text-blue-700 flex items-center gap-1.5">
                 <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Asset Priority #1 · Davi AI Portfolio Ecosystem</span>
+                <span>
+                  Overseen Asset · {activeAsset?.entityId ?? 'ENT-001'} ({activeAsset?.name ?? 'Davi AI Portfolio Ecosystem'})
+                </span>
               </div>
               <h3 className="font-display text-base font-semibold text-slate-900 mt-0.5">
-                Connect Davi Project Links &amp; Submodules
+                Connect {activeAsset?.name ?? 'Project'} Links &amp; Submodules
               </h3>
               <p className="text-xs text-slate-600 mt-1">
-                Paste the repository, live/staging URL, or Firebase project ID once you are ready to
-                link Davi under Rollero OS.
+                Control connection state, repository/live links, and client-accessible modules under
+                Rollero OS.
               </p>
             </div>
             <span className="font-mono text-xs font-semibold text-blue-700 whitespace-nowrap">
@@ -772,7 +890,7 @@ export function OnboardingAndAssetsModule({
                   maxLength={300}
                   value={productionUrl}
                   onChange={(e) => setProductionUrl(e.target.value)}
-                  placeholder="https://davi-ai-portfolio-ecosystem.ai.studio"
+                  placeholder="https://daviecosystem.rolleroassets.com"
                   className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
                 />
               </div>
@@ -795,10 +913,15 @@ export function OnboardingAndAssetsModule({
 
             <div>
               <div className="text-xs font-medium text-slate-700 mb-2">
-                Davi Modules Available for Clients
+                {activeAsset?.entityId === ROLLERO_NEWS_ASSET_ID
+                  ? 'RolleroNews Sections Available for Clients'
+                  : 'Davi Modules Available for Clients'}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                {daviModules.map((mod) => {
+                {(activeAsset?.entityId === ROLLERO_NEWS_ASSET_ID
+                  ? ROLLERO_NEWS_SUBMODULES
+                  : daviModules
+                ).map((mod) => {
                   const checked = overseenModules.includes(mod.id);
                   return (
                     <button
@@ -851,7 +974,7 @@ export function OnboardingAndAssetsModule({
                 </label>
                 <button
                   type="submit"
-                  disabled={savingAsset || !primaryAsset}
+                  disabled={savingAsset || !activeAsset}
                   className="px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-md whitespace-nowrap shrink-0"
                 >
                   {savingAsset ? 'Saving...' : 'Save Asset Link'}
@@ -864,14 +987,14 @@ export function OnboardingAndAssetsModule({
               ) : (
                 <span />
               )}
-              {primaryAsset?.productionUrl && (
+              {activeAsset?.productionUrl && (
                 <a
-                  href={primaryAsset.productionUrl}
+                  href={activeAsset.productionUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-xs text-blue-700 hover:text-blue-800 font-medium whitespace-nowrap"
                 >
-                  <span>Open Linked Davi App</span>
+                  <span>Open Linked {activeAsset.name}</span>
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
               )}

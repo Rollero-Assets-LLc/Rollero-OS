@@ -6,6 +6,7 @@ import {
   GitBranch,
   History,
   Layers,
+  Newspaper,
   Scale,
   Users,
   X,
@@ -51,6 +52,7 @@ const NAV_GROUPS: {
     items: [
       { id: 'stage-gates', label: 'Release Approvals', icon: GitBranch },
       { id: 'shared-platforms', label: 'Shared Tech & Davi', icon: Layers },
+      { id: 'rollero-news', label: 'RolleroNews', icon: Newspaper },
       { id: 'ip-compliance', label: 'IP & Security', icon: FileCheck2 },
     ],
   },

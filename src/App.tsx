@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AuditTrailModule } from './components/AuditTrailModule';
 import { AuthGate } from './components/AuthGate';
 import { CapitalPartnersModule } from './components/CapitalPartnersModule';
@@ -12,6 +12,7 @@ import { PublicSiteShell } from './components/marketing/PublicSiteShell';
 import { OnboardingAndAssetsModule } from './components/OnboardingAndAssetsModule';
 import { OverviewModule } from './components/OverviewModule';
 import { PortfolioRegistryModule } from './components/PortfolioRegistryModule';
+import { RolleroNewsPortal } from './components/news/RolleroNewsPortal';
 import { SharedPlatformsModule } from './components/SharedPlatformsModule';
 import { Sidebar } from './components/Sidebar';
 import { StageGateModule } from './components/StageGateModule';
@@ -20,7 +21,17 @@ import {
   FirebaseGovernanceProvider,
   useFirebaseGovernance,
 } from './context/FirebaseGovernanceContext';
+import { ROLLERO_NEWS_ASSET_ID } from './data/rolleroPortfolio';
 import { GovernanceModuleId, LifecycleStage, PortfolioEntity } from './types/governance';
+import { resolveNewsAccessPolicy } from './utils/accessControl';
+import {
+  getPortalProjectFromPage,
+  getProjectDomainConfigForPage,
+  MarketingPageId,
+  PortalProjectTarget,
+  PROJECT_DOMAIN_CONFIGS,
+  resolveDomainContext,
+} from './utils/domainRouting';
 import {
   countPendingStageGates,
   filterComplianceFlaggedProjects,
@@ -46,6 +57,8 @@ function GovernanceShell() {
     authReady,
     loadingData,
     authError,
+    authNotice,
+    needsEmailVerification,
     userLevel,
     workspace,
     activePartner,
@@ -62,7 +75,12 @@ function GovernanceShell() {
     clientAccounts,
     clientEntitlements,
     auditEvents,
-    signInWithGoogle,
+    signInWithEmailPassword,
+    activateAccountWithEmailPassword,
+    sendPasswordReset,
+    resendVerificationEmail,
+    refreshEmailVerification,
+    clearAuthMessages,
     signOutUser,
     switchPartnerPersona,
     setActiveStaffRole,
@@ -88,18 +106,64 @@ function GovernanceShell() {
     resetBaseline,
   } = useFirebaseGovernance();
 
-  const [activeModule, setActiveModule] = useState<GovernanceModuleId>('overview');
+  const initialDomain = useMemo(
+    () =>
+      resolveDomainContext(
+        typeof window !== 'undefined' ? window.location.hostname : '',
+        typeof window !== 'undefined' ? window.location.search : '',
+        typeof window !== 'undefined' ? window.location.pathname : ''
+      ),
+    []
+  );
+
+  const [activePage, setActivePage] = useState<MarketingPageId>(initialDomain.initialPage);
+  const [portalProject, setPortalProject] = useState<PortalProjectTarget | null>(
+    initialDomain.portalTarget
+  );
+  const [activeModule, setActiveModule] = useState<GovernanceModuleId>(
+    initialDomain.config.portalModule
+  );
   const [portfolioStageFilter, setPortfolioStageFilter] = useState<LifecycleStage | 'All'>('All');
   const [inspectedEntityId, setInspectedEntityId] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [charterModalOpen, setCharterModalOpen] = useState(false);
-  const [activeSurface, setActiveSurface] = useState<'public' | 'portal'>('public');
+  const [activeSurface, setActiveSurface] = useState<'public' | 'portal'>(
+    initialDomain.initialSurface
+  );
+
+  useEffect(() => {
+    const config = getProjectDomainConfigForPage(activePage);
+    document.title = config.pageTitle;
+  }, [activePage]);
+
+  function handleOpenPortal(targetProject?: PortalProjectTarget | null) {
+    const resolvedTarget = targetProject ?? getPortalProjectFromPage(activePage);
+    setPortalProject(resolvedTarget);
+    const config = PROJECT_DOMAIN_CONFIGS[resolvedTarget ?? 'landing'];
+    setActiveModule(config.portalModule);
+    setActiveSurface('portal');
+  }
 
   if (activeSurface === 'public') {
     return (
       <PublicSiteShell
-        isSignedIn={Boolean(user)}
-        onOpenPortal={() => setActiveSurface('portal')}
+        activePage={activePage}
+        onNavigatePage={(page) => {
+          setActivePage(page);
+          setPortalProject(getPortalProjectFromPage(page));
+        }}
+        isSignedIn={Boolean(user && !needsEmailVerification)}
+        userEmail={user?.email ?? ''}
+        userLevel={userLevel}
+        overseenAssets={overseenAssets}
+        clientAccounts={clientAccounts}
+        clientEntitlements={clientEntitlements}
+        onOpenPortal={handleOpenPortal}
+        onOpenOnboarding={() => {
+          setPortalProject('rollero-os');
+          setActiveModule('client-onboarding');
+          setActiveSurface('portal');
+        }}
         onSignOut={user ? signOutUser : undefined}
       />
     );
@@ -113,21 +177,35 @@ function GovernanceShell() {
     );
   }
 
-  if (!user) {
+  if (!user || needsEmailVerification) {
     return (
       <AuthGate
-        onSignIn={signInWithGoogle}
+        onSignIn={signInWithEmailPassword}
+        onActivateAccount={activateAccountWithEmailPassword}
+        onResetPassword={sendPasswordReset}
+        onResendVerification={resendVerificationEmail}
+        onRefreshVerification={refreshEmailVerification}
+        onSignOutUnverified={signOutUser}
+        onClearMessages={clearAuthMessages}
+        needsEmailVerification={needsEmailVerification}
+        pendingUserEmail={user?.email}
         error={authError}
+        notice={authNotice}
+        portalProject={portalProject}
         onBackToSite={() => setActiveSurface('public')}
       />
     );
   }
+
+  const preferredAssetId = PROJECT_DOMAIN_CONFIGS[portalProject ?? 'landing'].preferredAssetId;
 
   if (userLevel === 'level-2-client') {
     return (
       <ClientPortalShell
         clientEntitlements={clientEntitlements}
         daviModules={daviModules}
+        overseenAssets={overseenAssets}
+        preferredAssetId={preferredAssetId}
         userEmail={user.email ?? 'Client'}
         isStaffPreview={false}
         onOpenPublicSite={() => setActiveSurface('public')}
@@ -145,6 +223,7 @@ function GovernanceShell() {
       <ClientPortalShell
         clientEntitlements={[previewClientAccount]}
         daviModules={daviModules}
+        overseenAssets={overseenAssets}
         daviAsset={daviAsset}
         userEmail={user.email ?? 'Staff'}
         isStaffPreview={true}
@@ -372,12 +451,41 @@ function GovernanceShell() {
                 />
               )}
 
+              {activeModule === 'rollero-news' && (() => {
+                const newsAsset = overseenAssets.find((a) => a.entityId === ROLLERO_NEWS_ASSET_ID);
+                const newsPolicy = resolveNewsAccessPolicy({
+                  userLevel: 'level-1-governing',
+                  assetConnectionStatus: newsAsset?.connectionStatus,
+                });
+                const newsReaders = clientAccounts.filter(
+                  (c) => c.assetId === ROLLERO_NEWS_ASSET_ID
+                );
+                return (
+                  <RolleroNewsPortal
+                    accessLevel="level-1-staff"
+                    userEmail={user.email ?? 'Staff'}
+                    roleLabel={newsPolicy.roleLabel}
+                    canEditEditorial={newsPolicy.canEditEditorial}
+                    enabledModules={newsPolicy.enabledModules}
+                    connectionStatus={newsAsset?.connectionStatus ?? 'Connected'}
+                    provisionedReaderCount={newsReaders.length}
+                    embedMode="workspace"
+                    onOpenOnboarding={() => handleNavigateModule('client-onboarding')}
+                  />
+                );
+              })()}
+
               {activeModule === 'ip-compliance' && (
                 <IpComplianceModule
                   entities={entities}
                   onToggleComplianceField={handleToggleComplianceField}
                   onOpenCharterModal={() => setCharterModalOpen(true)}
                   onInspectEntity={(id) => setInspectedEntityId(id)}
+                  onPreviewSubdomain={(page) => {
+                    setActivePage(page);
+                    setPortalProject(getPortalProjectFromPage(page));
+                    setActiveSurface('public');
+                  }}
                 />
               )}
 

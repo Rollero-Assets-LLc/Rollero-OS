@@ -1,13 +1,29 @@
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+  User,
+} from 'firebase/auth';
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   auth,
   BELINDA_BETA_EMAIL,
   CORPORATE_DOMAIN,
-  googleProvider,
   isAuthorizedCorporateEmail,
   normalizeEmail,
 } from '../firebase';
+import { mapFirebaseAuthError } from '../utils/accessControl';
 import {
   cancelStageGateRequest,
   coSignPartnerResolution,
@@ -59,6 +75,8 @@ interface FirebaseGovernanceContextValue {
   authReady: boolean;
   loadingData: boolean;
   authError: string | null;
+  authNotice: string | null;
+  needsEmailVerification: boolean;
   userLevel: UserAccessLevel | null;
   workspace: GovernanceWorkspace | null;
   activePartner: PartnerName;
@@ -75,7 +93,20 @@ interface FirebaseGovernanceContextValue {
   clientAccounts: ClientAccount[];
   clientEntitlements: ClientAccount[];
   auditEvents: AuditEvent[];
-  signInWithGoogle: (emailHint?: string, mode?: UserAccessLevel) => Promise<void>;
+  signInWithEmailPassword: (
+    email: string,
+    password: string,
+    mode: UserAccessLevel
+  ) => Promise<void>;
+  activateAccountWithEmailPassword: (
+    email: string,
+    password: string,
+    mode: UserAccessLevel
+  ) => Promise<boolean>;
+  sendPasswordReset: (email: string) => Promise<boolean>;
+  resendVerificationEmail: () => Promise<boolean>;
+  refreshEmailVerification: () => Promise<boolean>;
+  clearAuthMessages: () => void;
   signOutUser: () => Promise<void>;
   switchPartnerPersona: (partner: PartnerName) => Promise<void>;
   setActiveStaffRole: (role: StaffRoleKey) => void;
@@ -147,6 +178,8 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
   const [authReady, setAuthReady] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
   const [userLevel, setUserLevel] = useState<UserAccessLevel | null>(null);
   const [workspace, setWorkspace] = useState<GovernanceWorkspace | null>(null);
   const [activePartner, setActivePartner] = useState<PartnerName>('Pedro Guerrero-Davidson');
@@ -165,11 +198,13 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
   const [clientEntitlements, setClientEntitlements] = useState<ClientAccount[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
 
+  const resolveSessionRef = useRef<((u: User | null) => Promise<void>) | null>(null);
+
   useEffect(() => {
     let unsubData: (() => void) | null = null;
     let cancelled = false;
 
-    const unsubAuth = onAuthStateChanged(auth, async (nextUser) => {
+    const handleAuthUser = async (nextUser: User | null) => {
       if (unsubData) {
         unsubData();
         unsubData = null;
@@ -181,6 +216,7 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
 
       if (!nextUser) {
         setUser(null);
+        setNeedsEmailVerification(false);
         setUserLevel(null);
         setWorkspace(null);
         setEntities([]);
@@ -197,6 +233,16 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
         return;
       }
 
+      if (!nextUser.emailVerified) {
+        setUser(nextUser);
+        setNeedsEmailVerification(true);
+        setUserLevel(null);
+        setWorkspace(null);
+        setLoadingData(false);
+        return;
+      }
+
+      setNeedsEmailVerification(false);
       setLoadingData(true);
       setAuthError(null);
 
@@ -246,7 +292,7 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
         return;
       }
 
-      // Level 2 — Client User Lookup by verified Google email
+      // Level 2 — Client User Lookup by verified corporate email
       try {
         const entitlements = await fetchClientEntitlementsByEmail(normalizedUserEmail);
         if (cancelled) return;
@@ -291,53 +337,148 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
           setLoadingData(false);
         }
       }
+    };
+
+    resolveSessionRef.current = handleAuthUser;
+    const unsubAuth = onAuthStateChanged(auth, (nextUser) => {
+      void handleAuthUser(nextUser);
     });
 
     return () => {
       cancelled = true;
+      resolveSessionRef.current = null;
       unsubAuth();
       if (unsubData) unsubData();
     };
   }, []);
 
-  const signInWithGoogle = useCallback(
-    async (emailHint?: string, mode: UserAccessLevel = 'level-1-governing') => {
+  const clearAuthMessages = useCallback(() => {
+    setAuthError(null);
+    setAuthNotice(null);
+  }, []);
+
+  const signInWithEmailPassword = useCallback(
+    async (email: string, password: string, mode: UserAccessLevel = 'level-1-governing') => {
       setAuthError(null);
-      const trimmedHint = normalizeEmail(emailHint);
-      if (mode === 'level-1-governing' && trimmedHint && !trimmedHint.endsWith(`@${CORPORATE_DOMAIN}`)) {
-        setAuthError(`Rollero OS staff login requires a @${CORPORATE_DOMAIN} email address.`);
+      setAuthNotice(null);
+      const normalized = normalizeEmail(email);
+
+      if (mode === 'level-1-governing' && !isAuthorizedCorporateEmail(normalized)) {
+        setAuthError(
+          `Rollero Staff login requires an @${CORPORATE_DOMAIN} email address. Clients should switch to Client Portal.`
+        );
+        return;
+      }
+      if (mode === 'level-2-client' && isAuthorizedCorporateEmail(normalized)) {
+        setAuthError(
+          `@${CORPORATE_DOMAIN} and staff accounts must sign in under Rollero Staff (Level 1).`
+        );
         return;
       }
 
-      if (trimmedHint && mode === 'level-1-governing') {
-        googleProvider.setCustomParameters({
-          hd: CORPORATE_DOMAIN,
-          prompt: 'select_account',
-          login_hint: trimmedHint,
-        });
-      } else if (trimmedHint) {
-        googleProvider.setCustomParameters({
-          prompt: 'select_account',
-          login_hint: trimmedHint,
-        });
-      } else {
-        googleProvider.setCustomParameters({
-          prompt: 'select_account',
-        });
-      }
-
       try {
-        await signInWithPopup(auth, googleProvider);
+        await signInWithEmailAndPassword(auth, normalized, password);
       } catch (err) {
-        setAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
+        setAuthError(mapFirebaseAuthError(err));
       }
     },
     []
   );
 
+  const activateAccountWithEmailPassword = useCallback(
+    async (email: string, password: string, mode: UserAccessLevel = 'level-1-governing') => {
+      setAuthError(null);
+      setAuthNotice(null);
+      const normalized = normalizeEmail(email);
+
+      if (mode === 'level-1-governing' && !isAuthorizedCorporateEmail(normalized)) {
+        setAuthError(
+          `Rollero Staff activation requires an @${CORPORATE_DOMAIN} email address.`
+        );
+        return false;
+      }
+      if (mode === 'level-2-client' && isAuthorizedCorporateEmail(normalized)) {
+        setAuthError(
+          `@${CORPORATE_DOMAIN} accounts belong under Rollero Staff (Level 1).`
+        );
+        return false;
+      }
+
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, normalized, password);
+        await sendEmailVerification(cred.user);
+        setAuthNotice(
+          `Account created for ${normalized}. Check your inbox for the verification link to unlock your workspace.`
+        );
+        return true;
+      } catch (err) {
+        setAuthError(mapFirebaseAuthError(err));
+        return false;
+      }
+    },
+    []
+  );
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    setAuthError(null);
+    setAuthNotice(null);
+    const normalized = normalizeEmail(email);
+    try {
+      await sendPasswordResetEmail(auth, normalized);
+      setAuthNotice(
+        `If an account exists for ${normalized}, a password reset link has been sent to that email.`
+      );
+      return true;
+    } catch (err) {
+      setAuthError(mapFirebaseAuthError(err));
+      return false;
+    }
+  }, []);
+
+  const resendVerificationEmail = useCallback(async () => {
+    setAuthError(null);
+    setAuthNotice(null);
+    if (!auth.currentUser) return false;
+    try {
+      await sendEmailVerification(auth.currentUser);
+      setAuthNotice(
+        `Verification email resent to ${auth.currentUser.email}. Click the link in your inbox, then select "I’ve Verified — Continue".`
+      );
+      return true;
+    } catch (err) {
+      setAuthError(mapFirebaseAuthError(err));
+      return false;
+    }
+  }, []);
+
+  const refreshEmailVerification = useCallback(async () => {
+    setAuthError(null);
+    setAuthNotice(null);
+    if (!auth.currentUser) return false;
+    try {
+      await auth.currentUser.reload();
+      if (!auth.currentUser.emailVerified) {
+        setAuthError(
+          `Email "${auth.currentUser.email}" is not verified yet. Open the verification email in your inbox and click the link first.`
+        );
+        return false;
+      }
+      await auth.currentUser.getIdToken(true);
+      setNeedsEmailVerification(false);
+      await resolveSessionRef.current?.(auth.currentUser);
+      return true;
+    } catch (err) {
+      setAuthError(mapFirebaseAuthError(err));
+      return false;
+    }
+  }, []);
+
   const signOutUser = useCallback(async () => {
     setPreviewClientAccount(null);
     setBetaTestingAsBelinda(false);
+    setNeedsEmailVerification(false);
+    setAuthError(null);
+    setAuthNotice(null);
     await signOut(auth);
   }, []);
 
@@ -571,6 +712,8 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
         authReady,
         loadingData,
         authError,
+        authNotice,
+        needsEmailVerification,
         userLevel,
         workspace,
         activePartner,
@@ -587,7 +730,12 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
         clientAccounts,
         clientEntitlements,
         auditEvents,
-        signInWithGoogle,
+        signInWithEmailPassword,
+        activateAccountWithEmailPassword,
+        sendPasswordReset,
+        resendVerificationEmail,
+        refreshEmailVerification,
+        clearAuthMessages,
         signOutUser,
         switchPartnerPersona,
         setActiveStaffRole,

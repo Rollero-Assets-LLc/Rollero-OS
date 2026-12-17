@@ -16,8 +16,8 @@ import {
 const sampleEntity = (overrides: Partial<PortfolioEntity> = {}): PortfolioEntity => ({
   index: 1,
   id: 'ENT-002',
-  name: 'AetherTide',
-  productDescription: 'Modeling suite',
+  name: 'ClarityStem',
+  productDescription: 'Audio layer and voice separator app',
   platform: 'Web',
   stagingEnvironment: 'Preview / Staging',
   externalPlatforms: ['GitHub'],
@@ -56,7 +56,7 @@ test('buildCancelProjectPatch zeroes budget, clears alert standing, and formats 
   assert.equal(patch.blockerSummary, 'Cancelled / archived: Deprioritized for Q1');
 
   const defaultPatch = buildCancelProjectPatch(sampleEntity(), '   ');
-  assert.equal(defaultPatch.blockerSummary, 'AetherTide cancelled / archived in Rollero OS.');
+  assert.equal(defaultPatch.blockerSummary, 'ClarityStem cancelled / archived in Rollero OS.');
 });
 
 test('buildRestoreProjectPatch restores from Cancelled / Archived to an active stage', () => {

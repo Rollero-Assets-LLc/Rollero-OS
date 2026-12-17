@@ -1,11 +1,11 @@
-import { ArrowRight, Check, CheckCircle2, ExternalLink, LogIn, Minus } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, LogIn, Minus } from 'lucide-react';
 import { FormEvent, useState } from 'react';
-import { DAVI_APP_URL } from '../../data/rolleroPortfolio';
 import { MarketingPageId } from './LandingHeader';
 import { MarketingImage } from './MarketingImage';
 
 interface DaviEcosystemPageProps {
   onNavigatePage: (page: MarketingPageId, sectionId?: string) => void;
+  onOpenPortal?: () => void;
 }
 
 interface DaviClientModule {
@@ -227,7 +227,7 @@ interface CompetitorFeatureRow {
   realpage: MatrixValue;
 }
 
-export function DaviEcosystemPage({ onNavigatePage }: DaviEcosystemPageProps) {
+export function DaviEcosystemPage({ onNavigatePage, onOpenPortal }: DaviEcosystemPageProps) {
   const [selectedId, setSelectedId] = useState<string>('DAVI-01');
   const [bundledAddOns, setBundledAddOns] = useState<string[]>([
     'DAVI-02',
@@ -416,16 +416,16 @@ export function DaviEcosystemPage({ onNavigatePage }: DaviEcosystemPageProps) {
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <a
-                href={DAVI_APP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors whitespace-nowrap shrink-0"
-              >
-                <LogIn className="w-4 h-4" aria-hidden="true" />
-                <span>Log In to Davi</span>
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
+              {onOpenPortal && (
+                <button
+                  type="button"
+                  onClick={onOpenPortal}
+                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <LogIn className="w-4 h-4" aria-hidden="true" />
+                  <span>Portal Sign In · Davi Software</span>
+                </button>
+              )}
               <a
                 href="#davi-client-roi"
                 className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0"
@@ -956,16 +956,16 @@ export function DaviEcosystemPage({ onNavigatePage }: DaviEcosystemPageProps) {
             </div>
 
             <div className="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-              <a
-                href={DAVI_APP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-semibold text-blue-700 hover:text-blue-800 whitespace-nowrap"
-              >
-                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Log In to Davi</span>
-                <ExternalLink className="w-3 h-3" aria-hidden="true" />
-              </a>
+              {onOpenPortal && (
+                <button
+                  type="button"
+                  onClick={onOpenPortal}
+                  className="inline-flex items-center gap-1.5 font-semibold text-blue-700 hover:text-blue-800 whitespace-nowrap cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Portal Sign In</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigatePage('rollero-os')}

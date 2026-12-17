@@ -36,8 +36,8 @@ interface EntityInspectorDrawerProps {
 
 const GATE_LABELS: { key: keyof PortfolioEntity['gateCriteria']; label: string }[] = [
   { key: 'ipAssignmentSigned', label: 'Section 3.1 IP Assignment Signed' },
-  { key: 'zephyrSecurityAudit', label: 'ZephyrShield (ENT-020) Perimeter Audit' },
-  { key: 'omniFlowAligned', label: 'OmniFlow AI Engine (ENT-013) Alignment' },
+  { key: 'zephyrSecurityAudit', label: 'Security & Privacy Perimeter Audit' },
+  { key: 'omniFlowAligned', label: 'OmniFlow (ENT-004) Workflow Alignment' },
   { key: 'releaseBuildVerified', label: 'Web / Mobile / Cloud Build Pipeline Verified' },
   { key: 'partnerSignOff', label: 'Managing Partner Gate Sign-Off' },
 ];

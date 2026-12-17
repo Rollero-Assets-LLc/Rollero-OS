@@ -163,7 +163,7 @@ export function CapitalPartnersModule({
                     maxLength={200}
                     value={resTitle}
                     onChange={(e) => setResTitle(e.target.value)}
-                    placeholder="Authorize Q1 capital transfer to ENT-014..."
+                    placeholder="Authorize Q1 capital allocation for ENT-004..."
                     className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md"
                   />
                 </div>
@@ -386,7 +386,7 @@ export function CapitalPartnersModule({
       {/* Entity Allocation Schedule */}
       <section className="bg-white border border-slate-200 rounded-lg p-6">
         <h2 className="font-display text-base font-semibold text-slate-900">
-          Entity Capital Schedule (ENT-001 to ENT-020)
+          Project Capital Schedule (ENT-001 to ENT-004)
         </h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left border-collapse">

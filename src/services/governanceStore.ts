@@ -24,6 +24,10 @@ import {
   INITIAL_FINANCIAL_ENTRIES,
   INITIAL_RESOLUTIONS,
   INITIAL_STAGE_GATE_REQUESTS,
+  ROLLERO_NEWS_ASSET_ID,
+  ROLLERO_NEWS_ASSET_NAME,
+  ROLLERO_NEWS_REPO_URL,
+  ROLLERO_NEWS_SUBMODULES,
   STAFF_ROLE_PROFILES,
 } from '../data/rolleroPortfolio';
 import {
@@ -157,12 +161,31 @@ function buildInitialOverseenAssets(workspace: GovernanceWorkspace): OverseenAss
       environment: 'Sandbox / Beta',
       repositoryUrl: '',
       productionUrl: DAVI_APP_URL,
-      firebaseProjectId: '',
+      firebaseProjectId: 'organic-computing-xv85f',
       overseenModules: INITIAL_DAVI_SUBMODULES.map((m) => m.id),
       clientOnboardingEnabled: true,
       leadOperatorEmail: BELINDA_BETA_EMAIL,
       notes:
         'First commercial asset connected under Rollero OS oversight and Level 2 client onboarding.',
+      lastSyncedAt: formatTimestampNow(),
+    },
+    {
+      id: 'AST-NEWS-001',
+      workspaceId: workspace.id,
+      ownerUid: workspace.ownerUid,
+      allowedEmails: workspace.allowedEmails,
+      entityId: ROLLERO_NEWS_ASSET_ID,
+      name: ROLLERO_NEWS_ASSET_NAME,
+      connectionStatus: 'Connected',
+      environment: 'Production',
+      repositoryUrl: ROLLERO_NEWS_REPO_URL,
+      productionUrl: 'https://rolleromagazine.rolleroassets.com',
+      firebaseProjectId: 'organic-computing-xv85f',
+      overseenModules: ROLLERO_NEWS_SUBMODULES.map((m) => m.id),
+      clientOnboardingEnabled: true,
+      leadOperatorEmail: BELINDA_BETA_EMAIL,
+      notes:
+        'Migrated Rollero Magazine publication governed by Rollero OS authentication, reader roles, and editorial permissions.',
       lastSyncedAt: formatTimestampNow(),
     },
   ];
@@ -322,17 +345,138 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
     }
 
     try {
-      const [finSnap, staffSnap, assetsSnap, clientsSnap] = await Promise.all([
-        getDocs(query(collection(db, 'workspaces', workspace.id, 'financialEntries'), accessFilter, limit(1))),
-        getDocs(query(collection(db, 'workspaces', workspace.id, 'staffAccounts'), accessFilter, limit(1))),
-        getDocs(query(collection(db, 'workspaces', workspace.id, 'overseenAssets'), accessFilter, limit(1))),
-        getDocs(query(collection(db, 'clientAccounts'), accessFilter, limit(1))),
-      ]);
+      const [entitiesSnap, sgrSnap, resSnap, finSnap, staffSnap, assetsSnap, clientsSnap] =
+        await Promise.all([
+          getDocs(query(collection(db, 'workspaces', workspace.id, 'entities'), accessFilter, limit(50))),
+          getDocs(query(collection(db, 'workspaces', workspace.id, 'stageGateRequests'), accessFilter, limit(50))),
+          getDocs(query(collection(db, 'workspaces', workspace.id, 'partnerResolutions'), accessFilter, limit(50))),
+          getDocs(query(collection(db, 'workspaces', workspace.id, 'financialEntries'), accessFilter, limit(100))),
+          getDocs(query(collection(db, 'workspaces', workspace.id, 'staffAccounts'), accessFilter, limit(1))),
+          getDocs(query(collection(db, 'workspaces', workspace.id, 'overseenAssets'), accessFilter, limit(10))),
+          getDocs(query(collection(db, 'clientAccounts'), accessFilter, limit(1))),
+        ]);
+
+      const canonicalEntityIds = new Set(INITIAL_ENTITIES.map((e) => e.id));
+      const hasLegacyEntities =
+        entitiesSnap.docs.some((d) => !canonicalEntityIds.has(d.id)) ||
+        INITIAL_ENTITIES.some((canonical) => {
+          const found = entitiesSnap.docs.find((d) => d.id === canonical.id);
+          return !found || found.data()?.name !== canonical.name;
+        });
+
+      const canonicalFinIds = new Set(INITIAL_FINANCIAL_ENTRIES.map((f) => f.id));
+      const staleFinancialDocs = finSnap.docs.filter((d) => {
+        const data = d.data() as FinancialEntry;
+        if (!canonicalEntityIds.has(data.entityId)) return true;
+        if (hasLegacyEntities && !canonicalFinIds.has(d.id) && (d.id === 'FIN-1025' || d.id === 'FIN-1026')) {
+          return true;
+        }
+        return false;
+      });
+
+      if (hasLegacyEntities || staleFinancialDocs.length > 0) {
+        try {
+          const deleteBatch = writeBatch(db);
+          let hasDeletes = false;
+
+          if (hasLegacyEntities) {
+            for (const d of entitiesSnap.docs) {
+              deleteBatch.delete(d.ref);
+              hasDeletes = true;
+            }
+            for (const d of sgrSnap.docs) {
+              const sgr = d.data() as StageGateRequest;
+              if (
+                !canonicalEntityIds.has(sgr.entityId) ||
+                ['SGR-104', 'SGR-105', 'SGR-106', 'SGR-107'].includes(d.id)
+              ) {
+                deleteBatch.delete(d.ref);
+                hasDeletes = true;
+              }
+            }
+            for (const d of resSnap.docs) {
+              if (d.id === 'RES-2026-09') {
+                deleteBatch.delete(d.ref);
+                hasDeletes = true;
+              }
+            }
+          }
+
+          for (const d of staleFinancialDocs) {
+            deleteBatch.delete(d.ref);
+            hasDeletes = true;
+          }
+
+          if (hasDeletes) {
+            await deleteBatch.commit();
+          }
+
+          const seedBatch = writeBatch(db);
+          let hasMigrationWrites = false;
+
+          if (hasLegacyEntities) {
+            for (const entity of INITIAL_ENTITIES) {
+              seedBatch.set(doc(db, 'workspaces', workspace.id, 'entities', entity.id), {
+                ...entity,
+                ownerUid: workspace.ownerUid,
+                allowedEmails: workspace.allowedEmails,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+            }
+            for (const req of INITIAL_STAGE_GATE_REQUESTS) {
+              seedBatch.set(doc(db, 'workspaces', workspace.id, 'stageGateRequests', req.id), {
+                ...req,
+                ownerUid: workspace.ownerUid,
+                allowedEmails: workspace.allowedEmails,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+            }
+            for (const res of INITIAL_RESOLUTIONS) {
+              seedBatch.set(doc(db, 'workspaces', workspace.id, 'partnerResolutions', res.id), {
+                ...res,
+                ownerUid: workspace.ownerUid,
+                allowedEmails: workspace.allowedEmails,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+            }
+            hasMigrationWrites = true;
+          }
+
+          const existingFinIds = new Set(
+            finSnap.docs
+              .filter((d) => !staleFinancialDocs.some((s) => s.id === d.id))
+              .map((d) => d.id)
+          );
+          if (finSnap.empty || hasLegacyEntities) {
+            for (const entry of INITIAL_FINANCIAL_ENTRIES) {
+              if (!existingFinIds.has(entry.id) || entry.entityId === 'ENT-004') {
+                seedBatch.set(doc(db, 'workspaces', workspace.id, 'financialEntries', entry.id), {
+                  ...entry,
+                  ownerUid: workspace.ownerUid,
+                  allowedEmails: workspace.allowedEmails,
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                });
+                hasMigrationWrites = true;
+              }
+            }
+          }
+
+          if (hasMigrationWrites) {
+            await seedBatch.commit();
+          }
+        } catch (migrationError) {
+          console.warn('Legacy portfolio migration deferred to workspace owner/admin:', migrationError);
+        }
+      }
 
       const batch = writeBatch(db);
       let hasWrites = false;
 
-      if (finSnap.empty) {
+      if (finSnap.empty && !hasLegacyEntities) {
         for (const entry of INITIAL_FINANCIAL_ENTRIES) {
           batch.set(doc(db, 'workspaces', workspace.id, 'financialEntries', entry.id), {
             ...entry,
@@ -366,14 +510,27 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
         }
         hasWrites = true;
       } else {
-        const existingAsset = assetsSnap.docs[0].data() as OverseenAsset;
-        if (existingAsset.id === 'AST-ENT-001' && !existingAsset.productionUrl) {
+        const existingAssetIds = new Set(assetsSnap.docs.map((d) => d.id));
+        for (const asset of buildInitialOverseenAssets(workspace)) {
+          if (!existingAssetIds.has(asset.id)) {
+            batch.set(doc(db, 'workspaces', workspace.id, 'overseenAssets', asset.id), {
+              ...asset,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+            hasWrites = true;
+          }
+        }
+        const existingDavi = assetsSnap.docs
+          .find((d) => d.id === 'AST-ENT-001')
+          ?.data() as OverseenAsset | undefined;
+        if (existingDavi && !existingDavi.productionUrl) {
           batch.update(doc(db, 'workspaces', workspace.id, 'overseenAssets', 'AST-ENT-001'), {
             productionUrl: DAVI_APP_URL,
             connectionStatus:
-              existingAsset.connectionStatus === 'Awaiting Project Access'
+              existingDavi.connectionStatus === 'Awaiting Project Access'
                 ? 'Connected'
-                : existingAsset.connectionStatus,
+                : existingDavi.connectionStatus,
             lastSyncedAt: formatTimestampNow(),
             updatedAt: serverTimestamp(),
           });
@@ -1341,7 +1498,9 @@ export async function createClientAccount(
       assignedDuties: duties.length ? duties : [profile.title],
       assetId: params.assetId,
       assetName: clampString(params.assetName, 120),
-      enabledModules: modules.length ? modules : ['DAVI-01'],
+      enabledModules: modules.length
+        ? modules
+        : [params.assetId === ROLLERO_NEWS_ASSET_ID ? 'NEWS-CURRENT' : 'DAVI-01'],
       unitAllocation: clampUnitAllocation(params.unitAllocation),
       status: params.status,
       onboardedBy: clampString(normalizeEmail(params.onboardedBy) || BELINDA_BETA_EMAIL, 160),
@@ -1518,6 +1677,23 @@ export async function restoreBaselineWorkspace(
 ): Promise<void> {
   const wsPath = `workspaces/${workspace.id}`;
   try {
+    const existingEntities = await getDocs(
+      query(
+        collection(db, 'workspaces', workspace.id, 'entities'),
+        where('ownerUid', '==', workspace.ownerUid),
+        limit(50)
+      )
+    );
+    const canonicalIds = new Set(INITIAL_ENTITIES.map((e) => e.id));
+    const extraDocs = existingEntities.docs.filter((d) => !canonicalIds.has(d.id));
+    if (extraDocs.length > 0) {
+      const cleanupBatch = writeBatch(db);
+      for (const extra of extraDocs) {
+        cleanupBatch.delete(extra.ref);
+      }
+      await cleanupBatch.commit();
+    }
+
     const batch = writeBatch(db);
     const { allowedEmails } = workspace;
 
@@ -1565,7 +1741,7 @@ export async function restoreBaselineWorkspace(
       'overview',
       'ROLLERO-PARENT',
       'Baseline Restored',
-      'Restored all 20 operating LLCs and 6 Davi sub-modules to initial governance baseline.'
+      'Restored all 4 active projects (Davi Ecosystem, ClarityStem, HivePilot, OmniFlow) and 6 Davi sub-modules to initial governance baseline.'
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, wsPath);

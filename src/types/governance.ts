@@ -7,6 +7,7 @@ export type GovernanceModuleId =
   | 'capital-partners'
   | 'financials'
   | 'client-onboarding'
+  | 'rollero-news'
   | 'audit-trail';
 
 export type UserAccessLevel = 'level-1-governing' | 'level-2-client';
@@ -21,7 +22,9 @@ export type ClientRoleKey =
   | 'portfolio-owner'
   | 'property-manager'
   | 'compliance-finance'
-  | 'maintenance-ops';
+  | 'maintenance-ops'
+  | 'news-reader'
+  | 'news-contributor';
 
 export type LifecycleStage =
   | 'Seed / Charter'
@@ -58,7 +61,7 @@ export interface GateCriteriaState {
 
 export interface PortfolioEntity {
   index: number;
-  id: string; // ENT-001 .. ENT-020
+  id: string; // ENT-001 .. ENT-004
   name: string;
   productDescription: string;
   platform: PlatformTarget;
@@ -69,7 +72,7 @@ export interface PortfolioEntity {
   leadPartner: PartnerName;
   monthlyBudgetUsd: number;
   omniFlowRole: 'Orchestration Core' | 'Consumer' | 'Optional / Planned';
-  sharedDependencies: string[]; // e.g., ['ENT-013', 'ENT-015', 'ENT-020']
+  sharedDependencies: string[]; // e.g., ['ENT-004']
   ipAssigned: boolean;
   domainCustodyVerified: boolean;
   ossLicenseAudited: boolean;

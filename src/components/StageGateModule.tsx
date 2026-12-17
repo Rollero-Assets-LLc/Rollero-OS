@@ -79,7 +79,8 @@ export function StageGateModule({
               Development Stage Pipeline
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              Live placement of all 20 operating divisions across ROLLERO lifecycle gates.
+              Live placement of active software products ({activeEntities.length}) across ROLLERO
+              lifecycle gates.
             </p>
           </div>
           <button

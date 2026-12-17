@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -9,7 +9,9 @@ import {
 import {
   CLIENT_ROLE_PROFILES,
   DAVI_APP_URL,
+  getClientRoleProfilesForAsset,
   INITIAL_DAVI_SUBMODULES,
+  ROLLERO_NEWS_ASSET_ID,
 } from '../data/rolleroPortfolio';
 import { BELINDA_BETA_EMAIL } from '../firebase';
 import {
@@ -18,11 +20,15 @@ import {
   DaviSubmodule,
   OverseenAsset,
 } from '../types/governance';
+import { resolveNewsAccessPolicy } from '../utils/accessControl';
+import { RolleroNewsPortal } from './news/RolleroNewsPortal';
 
 interface ClientPortalShellProps {
   clientEntitlements: ClientAccount[];
   daviModules?: DaviSubmodule[];
+  overseenAssets?: OverseenAsset[];
   daviAsset?: OverseenAsset;
+  preferredAssetId?: string;
   userEmail: string;
   isStaffPreview: boolean;
   onExitPreview?: () => void;
@@ -33,14 +39,29 @@ interface ClientPortalShellProps {
 export function ClientPortalShell({
   clientEntitlements,
   daviModules,
+  overseenAssets,
   daviAsset,
+  preferredAssetId,
   userEmail,
   isStaffPreview,
   onExitPreview,
   onOpenPublicSite,
   onSignOut,
 }: ClientPortalShellProps) {
-  const [selectedClientIndex, setSelectedClientIndex] = useState(0);
+  const [selectedClientIndex, setSelectedClientIndex] = useState(() => {
+    if (!preferredAssetId) return 0;
+    const match = clientEntitlements.findIndex((c) => c.assetId === preferredAssetId);
+    return match >= 0 ? match : 0;
+  });
+
+  useEffect(() => {
+    if (!preferredAssetId) return;
+    const match = clientEntitlements.findIndex((c) => c.assetId === preferredAssetId);
+    if (match >= 0) {
+      setSelectedClientIndex(match);
+    }
+  }, [preferredAssetId, clientEntitlements]);
+
   const activeClient = clientEntitlements[selectedClientIndex] ?? clientEntitlements[0];
   const [previewRoleOverride, setPreviewRoleOverride] = useState<ClientRoleKey | null>(null);
   const [completedDuties, setCompletedDuties] = useState<Record<string, boolean>>({});
@@ -68,18 +89,27 @@ export function ClientPortalShell({
     );
   }
 
+  const activeAsset =
+    overseenAssets?.find((a) => a.entityId === activeClient.assetId) ??
+    (activeClient.assetId === 'ENT-001' ? daviAsset : undefined);
+  const availableRolePresets = getClientRoleProfilesForAsset(activeClient.assetId);
+  const validOverride =
+    previewRoleOverride && availableRolePresets.some((p) => p.key === previewRoleOverride)
+      ? previewRoleOverride
+      : null;
+
   const effectiveRoleKey: ClientRoleKey =
-    isStaffPreview && previewRoleOverride ? previewRoleOverride : activeClient.clientRoleKey;
+    isStaffPreview && validOverride ? validOverride : activeClient.clientRoleKey;
   const roleProfile = CLIENT_ROLE_PROFILES[effectiveRoleKey];
 
   const availableModules = daviModules?.length ? daviModules : INITIAL_DAVI_SUBMODULES;
   const visibleModules =
-    isStaffPreview && previewRoleOverride
+    isStaffPreview && validOverride
       ? availableModules.filter((m) => roleProfile.defaultModules.includes(m.id))
       : availableModules.filter((m) => activeClient.enabledModules.includes(m.id));
 
   const duties =
-    isStaffPreview && previewRoleOverride
+    isStaffPreview && validOverride
       ? roleProfile.defaultDuties
       : activeClient.assignedDuties?.length
         ? activeClient.assignedDuties
@@ -93,6 +123,20 @@ export function ClientPortalShell({
       [duty]: !prev[duty],
     }));
   }
+
+  const isRolleroNews = activeClient.assetId === ROLLERO_NEWS_ASSET_ID;
+  const newsPolicy = isRolleroNews
+    ? resolveNewsAccessPolicy({
+        userLevel: 'level-2-client',
+        clientStatus: activeClient.status,
+        clientRoleKey: effectiveRoleKey,
+        clientModules:
+          isStaffPreview && validOverride
+            ? roleProfile.defaultModules
+            : activeClient.enabledModules,
+        assetConnectionStatus: activeAsset?.connectionStatus,
+      })
+    : null;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -118,7 +162,7 @@ export function ClientPortalShell({
               onChange={(e) => setPreviewRoleOverride(e.target.value as ClientRoleKey)}
               className="px-2 py-1 text-xs bg-slate-800 border border-slate-700 rounded text-white"
             >
-              {Object.values(CLIENT_ROLE_PROFILES).map((p) => (
+              {availableRolePresets.map((p) => (
                 <option key={p.key} value={p.key}>
                   {p.title}
                 </option>
@@ -153,7 +197,7 @@ export function ClientPortalShell({
             </span>
           </div>
           <div className="text-[11px] text-slate-500 truncate">
-            Welcome, {activeClient.clientName} · {roleProfile.shortLabel}
+            Welcome, {activeClient.clientName} · {roleProfile.shortLabel} · {activeClient.status}
           </div>
         </div>
 
@@ -162,7 +206,10 @@ export function ClientPortalShell({
             <select
               aria-label="Switch organization workspace"
               value={selectedClientIndex}
-              onChange={(e) => setSelectedClientIndex(Number(e.target.value))}
+              onChange={(e) => {
+                setSelectedClientIndex(Number(e.target.value));
+                setPreviewRoleOverride(null);
+              }}
               className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
             >
               {clientEntitlements.map((c, idx) => (
@@ -191,6 +238,29 @@ export function ClientPortalShell({
         </div>
       </header>
 
+      {isRolleroNews && newsPolicy ? (
+        !newsPolicy.allowed ? (
+          <main className="flex-1 flex items-center justify-center p-6">
+            <div className="max-w-md w-full bg-white border border-slate-200 rounded-lg p-6 text-center space-y-2">
+              <h1 className="font-display text-lg font-semibold text-slate-900">
+                {newsPolicy.roleLabel}
+              </h1>
+              <p className="text-xs text-slate-600 leading-relaxed">{newsPolicy.blockReason}</p>
+            </div>
+          </main>
+        ) : (
+          <RolleroNewsPortal
+            accessLevel="level-2-client"
+            userEmail={activeClient.clientEmail}
+            roleLabel={newsPolicy.roleLabel}
+            organizationName={activeClient.organizationName}
+            canEditEditorial={newsPolicy.canEditEditorial}
+            enabledModules={newsPolicy.enabledModules}
+            connectionStatus={activeAsset?.connectionStatus ?? 'Connected'}
+            embedMode="standalone"
+          />
+        )
+      ) : (
       <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1200px] w-full mx-auto space-y-6">
         {/* Role & Duties Summary Strip */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
@@ -228,7 +298,7 @@ export function ClientPortalShell({
               </div>
             </div>
             <a
-              href={daviAsset?.productionUrl || DAVI_APP_URL}
+              href={activeAsset?.productionUrl || daviAsset?.productionUrl || DAVI_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
@@ -346,6 +416,7 @@ export function ClientPortalShell({
           </div>
         </section>
       </main>
+      )}
     </div>
   );
 }
