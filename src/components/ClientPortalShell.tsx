@@ -11,6 +11,8 @@ import {
   DAVI_APP_URL,
   getClientRoleProfilesForAsset,
   INITIAL_DAVI_SUBMODULES,
+  OMNIFLOW_ASSET_ID,
+  RELAY_STUDIO_ASSET_ID,
   ROLLERO_NEWS_ASSET_ID,
 } from '../data/rolleroPortfolio';
 import { BELINDA_BETA_EMAIL } from '../firebase';
@@ -22,6 +24,8 @@ import {
 } from '../types/governance';
 import { resolveNewsAccessPolicy } from '../utils/accessControl';
 import { RolleroNewsPortal } from './news/RolleroNewsPortal';
+import { OmniFlowDispatchWorkspace } from './products/OmniFlowDispatchWorkspace';
+import { RelayStudioWorkspace } from './products/RelayStudioWorkspace';
 
 interface ClientPortalShellProps {
   clientEntitlements: ClientAccount[];
@@ -260,6 +264,34 @@ export function ClientPortalShell({
             embedMode="standalone"
           />
         )
+      ) : activeClient.assetId === OMNIFLOW_ASSET_ID ? (
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto">
+          <OmniFlowDispatchWorkspace
+            accessLevel="level-2-client"
+            userEmail={activeClient.clientEmail}
+            roleLabel={roleProfile.shortLabel}
+            organizationName={activeClient.organizationName}
+            connectionStatus={activeAsset?.connectionStatus ?? 'Connected'}
+            canResolveEscalations={
+              effectiveRoleKey === 'omniflow-supervisor' ||
+              activeClient.enabledModules.includes('OMNI-ESCALATIONS')
+            }
+          />
+        </main>
+      ) : activeClient.assetId === RELAY_STUDIO_ASSET_ID ? (
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto">
+          <RelayStudioWorkspace
+            accessLevel="level-2-client"
+            roleLabel={roleProfile.shortLabel}
+            organizationName={activeClient.organizationName}
+            connectionStatus={activeAsset?.connectionStatus ?? 'Connected'}
+            enabledModules={
+              isStaffPreview && validOverride
+                ? roleProfile.defaultModules
+                : activeClient.enabledModules
+            }
+          />
+        </main>
       ) : (
       <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1200px] w-full mx-auto space-y-6">
         {/* Role & Duties Summary Strip */}

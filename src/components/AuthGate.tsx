@@ -74,7 +74,7 @@ const CLIENT_STEPS = [
     step: '3.',
     title: 'Track duties & launch your workspace',
     detail:
-      'Work through daily operational checklists and launch your enabled Davi AI Ecosystem apps.',
+      'Work through daily operational checklists and launch your assigned workspace (Davi Ecosystem, OmniFlow Dispatch, Relay Studio, or Rollero Magazine).',
   },
 ];
 

@@ -1,5 +1,3 @@
-import { Menu, X } from 'lucide-react';
-import { useState } from 'react';
 import { MarketingPageId } from '../../utils/domainRouting';
 
 export type { MarketingPageId };
@@ -15,6 +13,8 @@ const NAV_ITEMS: { id: MarketingPageId; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'about', label: 'About Us' },
   { id: 'davi-ecosystem', label: 'Davi Ecosystem' },
+  { id: 'omni-flow', label: 'OmniFlow' },
+  { id: 'relay-studio', label: 'Relay Studio' },
   { id: 'rollero-os', label: 'Rollero OS' },
   { id: 'rollero-news', label: 'Rollero Magazine' },
 ];
@@ -25,12 +25,10 @@ export function LandingHeader({
   onOpenPortal,
   isSignedIn,
 }: LandingHeaderProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
   const isNavActive = (page: MarketingPageId) => activePage === page;
 
   const linkClass = (page: MarketingPageId) =>
-    `text-sm transition-colors duration-150 whitespace-nowrap shrink-0 underline-offset-4 ${
+    `text-[13px] transition-colors duration-150 whitespace-nowrap shrink-0 underline-offset-4 cursor-pointer ${
       isNavActive(page)
         ? 'text-slate-900 font-semibold underline'
         : 'text-slate-600 hover:text-slate-900 hover:underline font-medium'
@@ -38,22 +36,19 @@ export function LandingHeader({
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Zone 1: Single-element wordmark */}
         <button
           type="button"
-          onClick={() => {
-            onNavigatePage('overview');
-            setMobileOpen(false);
-          }}
-          className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 text-left focus-visible:outline-2 focus-visible:outline-blue-700"
+          onClick={() => onNavigatePage('overview')}
+          className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-700"
         >
           ROLLERO Assets
         </button>
 
-        {/* Zone 2: Concise single-line navigation links */}
+        {/* Zone 2: Horizontal navigation links across the top on desktop & wide previews */}
         <nav
-          className="hidden md:flex items-center gap-7"
+          className="hidden min-[960px]:flex items-center gap-4 lg:gap-5"
           aria-label="Primary marketing navigation"
         >
           {NAV_ITEMS.map((item) => (
@@ -69,58 +64,35 @@ export function LandingHeader({
         </nav>
 
         {/* Zone 3: Single primary action */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center shrink-0">
           <button
             type="button"
             onClick={onOpenPortal}
-            className="inline-flex items-center px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-700"
+            className="inline-flex items-center px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-700"
           >
             {isSignedIn ? 'Open Portal' : 'Portal Sign In'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden p-2 text-slate-700 hover:text-slate-900 rounded-md focus-visible:outline-2 focus-visible:outline-blue-700"
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-2">
+      {/* Narrow-viewport horizontal strip across the top (replaces hamburger dropdown) */}
+      <nav
+        className="min-[960px]:hidden border-t border-slate-200 bg-slate-50/90 px-4 sm:px-6"
+        aria-label="Primary marketing links"
+      >
+        <div className="max-w-[1200px] mx-auto flex items-center md:justify-center gap-4 sm:gap-5 py-2.5 overflow-x-auto">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => {
-                onNavigatePage(item.id);
-                setMobileOpen(false);
-              }}
-              className={`block w-full text-left py-2 text-sm font-medium ${
-                activePage === item.id ? 'text-blue-700 font-semibold' : 'text-slate-800'
-              }`}
+              onClick={() => onNavigatePage(item.id)}
+              className={linkClass(item.id)}
             >
               {item.label}
             </button>
           ))}
-          <div className="pt-2 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenPortal();
-              }}
-              className="w-full py-2.5 text-xs font-medium text-white bg-slate-900 rounded-md"
-            >
-              {isSignedIn ? 'Open Portal' : 'Portal Sign In'}
-            </button>
-          </div>
         </div>
-      )}
+      </nav>
     </header>
   );
 }

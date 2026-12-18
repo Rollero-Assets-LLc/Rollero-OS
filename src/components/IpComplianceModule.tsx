@@ -1,7 +1,12 @@
 import { ExternalLink, FileText, Globe } from 'lucide-react';
 import { useState } from 'react';
 import { PortfolioEntity } from '../types/governance';
-import { DOMAIN_REGISTRY_LIST, MarketingPageId } from '../utils/domainRouting';
+import {
+  DOMAIN_REGISTRY_LIST,
+  FIREBASE_HOSTING_SITES,
+  FIREBASE_PROJECT_ID,
+  MarketingPageId,
+} from '../utils/domainRouting';
 import { StandingIndicator } from './StatusText';
 
 interface IpComplianceModuleProps {
@@ -143,7 +148,7 @@ export function IpComplianceModule({
           <div>
             <div className="flex items-center gap-1.5 text-xs font-medium text-blue-700">
               <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Firebase Hosting Custom Domains · Project organic-computing-xv85f</span>
+              <span>Firebase Hosting Custom Domains · Project {FIREBASE_PROJECT_ID}</span>
             </div>
             <h3 className="font-display text-base font-semibold text-slate-900 mt-1">
               www.rolleroassets.com &amp; Project Subdomain Routing
@@ -190,6 +195,54 @@ export function IpComplianceModule({
                         <ExternalLink className="w-3 h-3" aria-hidden="true" />
                       </button>
                     )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 5-Site Multi-Hosting Target Register for Local Folders */}
+      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200">
+          <div className="text-xs font-medium text-blue-700">
+            5 Firebase Hosting Sites · Project {FIREBASE_PROJECT_ID}
+          </div>
+          <h3 className="font-display text-base font-semibold text-slate-900 mt-1">
+            Hosting Targets &amp; Local Folder Deploy Links
+          </h3>
+          <p className="text-xs text-slate-600 mt-0.5">
+            Each local project folder deploys into its dedicated site under{' '}
+            <span className="font-mono">{FIREBASE_PROJECT_ID}</span> using{' '}
+            <span className="font-mono">firebase deploy --only hosting:&lt;site-id&gt;</span>.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                <th className="py-3 px-4 whitespace-nowrap">Firebase Site ID</th>
+                <th className="py-3 px-4 whitespace-nowrap">Default URL</th>
+                <th className="py-3 px-4 whitespace-nowrap">Mapped Subdomain</th>
+                <th className="py-3 px-4 whitespace-nowrap">Local Folder Link Target</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 text-xs">
+              {FIREBASE_HOSTING_SITES.map((site) => (
+                <tr key={site.siteId} className="hover:bg-slate-50">
+                  <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                    {site.siteId}
+                  </td>
+                  <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+                    {site.defaultDomain}
+                  </td>
+                  <td className="py-3 px-4 font-mono text-slate-700 whitespace-nowrap">
+                    {site.customDomain}
+                  </td>
+                  <td className="py-3 px-4 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                    firebase target:apply hosting {site.deployTarget} {site.siteId}
                   </td>
                 </tr>
               ))}

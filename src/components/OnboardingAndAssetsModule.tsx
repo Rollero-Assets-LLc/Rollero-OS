@@ -13,9 +13,13 @@ import {
 import {
   CLIENT_ROLE_PROFILES,
   getClientRoleProfilesForAsset,
+  getSubmodulesForAsset,
+  OMNIFLOW_ASSET_ID,
+  OMNIFLOW_ASSET_NAME,
+  RELAY_STUDIO_ASSET_ID,
+  RELAY_STUDIO_ASSET_NAME,
   ROLLERO_NEWS_ASSET_ID,
   ROLLERO_NEWS_ASSET_NAME,
-  ROLLERO_NEWS_SUBMODULES,
   STAFF_ROLE_PROFILES,
 } from '../data/rolleroPortfolio';
 import { BELINDA_BETA_EMAIL, CORPORATE_DOMAIN } from '../firebase';
@@ -181,6 +185,18 @@ export function OnboardingAndAssetsModule({
         'Davi AI Portfolio Ecosystem',
     },
     {
+      entityId: OMNIFLOW_ASSET_ID,
+      name:
+        overseenAssets.find((a) => a.entityId === OMNIFLOW_ASSET_ID)?.name ??
+        OMNIFLOW_ASSET_NAME,
+    },
+    {
+      entityId: RELAY_STUDIO_ASSET_ID,
+      name:
+        overseenAssets.find((a) => a.entityId === RELAY_STUDIO_ASSET_ID)?.name ??
+        RELAY_STUDIO_ASSET_NAME,
+    },
+    {
       entityId: ROLLERO_NEWS_ASSET_ID,
       name:
         overseenAssets.find((a) => a.entityId === ROLLERO_NEWS_ASSET_ID)?.name ??
@@ -191,11 +207,19 @@ export function OnboardingAndAssetsModule({
   function handleSelectClientProduct(nextAssetEntityId: string) {
     setSelectedClientAssetId(nextAssetEntityId);
     const defaultRole: ClientRoleKey =
-      nextAssetEntityId === ROLLERO_NEWS_ASSET_ID ? 'news-reader' : 'property-manager';
+      nextAssetEntityId === ROLLERO_NEWS_ASSET_ID
+        ? 'news-reader'
+        : nextAssetEntityId === OMNIFLOW_ASSET_ID
+          ? 'omniflow-supervisor'
+          : nextAssetEntityId === RELAY_STUDIO_ASSET_ID
+            ? 'relay-director'
+            : 'property-manager';
     setClientRoleKey(defaultRole);
     setSelectedModules(CLIENT_ROLE_PROFILES[defaultRole].defaultModules);
     if (nextAssetEntityId === ROLLERO_NEWS_ASSET_ID) {
       setUnitAllocation('25');
+    } else if (nextAssetEntityId === OMNIFLOW_ASSET_ID || nextAssetEntityId === RELAY_STUDIO_ASSET_ID) {
+      setUnitAllocation('10');
     } else {
       setUnitAllocation('150');
     }
@@ -543,15 +567,10 @@ export function OnboardingAndAssetsModule({
 
                 <div className="lg:col-span-7">
                   <div className="text-xs font-medium text-slate-700 mb-1.5">
-                    {selectedClientAssetId === ROLLERO_NEWS_ASSET_ID
-                      ? 'Included RolleroNews Sections (Click to customize)'
-                      : 'Included Davi Modules (Click to customize)'}
+                    Included Software Modules (Click to customize)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {(selectedClientAssetId === ROLLERO_NEWS_ASSET_ID
-                      ? ROLLERO_NEWS_SUBMODULES
-                      : daviModules
-                    ).map((mod) => {
+                    {getSubmodulesForAsset(selectedClientAssetId, daviModules).map((mod) => {
                       const active = selectedModules.includes(mod.id);
                       return (
                         <button
@@ -913,15 +932,10 @@ export function OnboardingAndAssetsModule({
 
             <div>
               <div className="text-xs font-medium text-slate-700 mb-2">
-                {activeAsset?.entityId === ROLLERO_NEWS_ASSET_ID
-                  ? 'RolleroNews Sections Available for Clients'
-                  : 'Davi Modules Available for Clients'}
+                {activeAsset?.name ?? 'Product'} Modules Available for Clients
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                {(activeAsset?.entityId === ROLLERO_NEWS_ASSET_ID
-                  ? ROLLERO_NEWS_SUBMODULES
-                  : daviModules
-                ).map((mod) => {
+                {getSubmodulesForAsset(activeAsset?.entityId ?? 'ENT-001', daviModules).map((mod) => {
                   const checked = overseenModules.includes(mod.id);
                   return (
                     <button

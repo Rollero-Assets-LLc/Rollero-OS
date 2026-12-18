@@ -448,7 +448,15 @@ export function HomeLandingPage({ onNavigatePage, onOpenProjectPortal }: HomeLan
 
           <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {visibleEntities.map((entity) => {
-              const isDavi = entity.id === 'ENT-001';
+              const targetConfig =
+                entity.id === 'ENT-001'
+                  ? { page: 'davi-ecosystem' as const, portal: 'davi-ecosystem' as const, cta: 'Solutions & Cost Savings' }
+                  : entity.id === 'ENT-003'
+                    ? { page: 'relay-studio' as const, portal: 'relay-studio' as const, cta: 'Explore Relay Studio' }
+                    : entity.id === 'ENT-004'
+                      ? { page: 'omni-flow' as const, portal: 'omni-flow' as const, cta: 'Explore OmniFlow Dispatch' }
+                      : null;
+
               return (
                 <div
                   key={entity.id}
@@ -459,26 +467,26 @@ export function HomeLandingPage({ onNavigatePage, onOpenProjectPortal }: HomeLan
                       {entity.platform} · {entity.stage}
                     </div>
                     <div className="font-display text-base font-semibold text-slate-900 mt-1.5">
-                      {entity.name}
+                      {entity.id === 'ENT-003' ? `${entity.name} (Relay Studio)` : entity.name}
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed mt-2">
                       {entity.productDescription}
                     </p>
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    {isDavi ? (
+                    {targetConfig ? (
                       <>
                         <button
                           type="button"
-                          onClick={() => onNavigatePage('davi-ecosystem')}
+                          onClick={() => onNavigatePage(targetConfig.page)}
                           className="text-xs font-semibold text-blue-700 hover:text-blue-800 text-left"
                         >
-                          Solutions &amp; Cost Savings
+                          {targetConfig.cta}
                         </button>
                         {onOpenProjectPortal && (
                           <button
                             type="button"
-                            onClick={() => onOpenProjectPortal('davi-ecosystem')}
+                            onClick={() => onOpenProjectPortal(targetConfig.portal)}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-blue-700 cursor-pointer"
                           >
                             <LogIn className="w-3 h-3" aria-hidden="true" />

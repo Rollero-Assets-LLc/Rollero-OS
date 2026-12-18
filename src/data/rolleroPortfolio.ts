@@ -19,9 +19,18 @@ export const CHARTER_PDF_PATH =
   '/assets/aistudio/ROLLERO_Assets_LLC_-_Master_Governance_Package_5de81d44.pdf';
 
 export const DAVI_APP_URL = 'https://daviecosystem.rolleroassets.com';
+export const DAVI_REPO_URL = 'https://github.com/cristian80207-boop/Davi-Ai-Portfolio-Ecosystem';
 export const ROLLERO_NEWS_ASSET_ID = 'NEWS-001';
 export const ROLLERO_NEWS_ASSET_NAME = 'RolleroNews (Rollero Magazine)';
-export const ROLLERO_NEWS_REPO_URL = 'https://github.com/cristian80207-boop/RolleroNews';
+export const ROLLERO_NEWS_REPO_URL = 'https://github.com/cristian80207-boop/rollero-magazine';
+export const OMNIFLOW_ASSET_ID = 'ENT-004';
+export const OMNIFLOW_ASSET_NAME = 'OmniFlow Dispatch';
+export const OMNIFLOW_APP_URL = 'https://omniflow.rolleroassets.com';
+export const OMNIFLOW_REPO_URL = 'https://github.com/cristian80207-boop/OmniFlow';
+export const RELAY_STUDIO_ASSET_ID = 'ENT-003';
+export const RELAY_STUDIO_ASSET_NAME = 'Relay Studio (HivePilot)';
+export const RELAY_STUDIO_APP_URL = 'https://relaystudio.rolleroassets.com';
+export const RELAY_STUDIO_REPO_URL = 'https://github.com/cristian80207-boop/RelayStudio';
 
 export interface OverseenSubmoduleSpec {
   id: string;
@@ -54,6 +63,57 @@ export const ROLLERO_NEWS_SUBMODULES: OverseenSubmoduleSpec[] = [
     id: 'NEWS-EDITORIAL',
     name: "Editor's Essay & Publishing Desk",
     scope: 'Authoring and publishing Editor’s Essays across quarterly print & digital editions.',
+  },
+];
+
+export const OMNIFLOW_SUBMODULES: OverseenSubmoduleSpec[] = [
+  {
+    id: 'OMNI-PIPELINE',
+    name: 'Agent Telemetry & Dispatch Pipeline',
+    scope: 'Live fleet telemetry intake, autonomous route sequencing, and confidence scoring.',
+  },
+  {
+    id: 'OMNI-GUARDRAILS',
+    name: 'Deterministic Safety Barriers',
+    scope: 'Hard gates for Critical SOS, DOT HOS (<45m), Gross Weight (>80k lbs), and VIP SLAs.',
+  },
+  {
+    id: 'OMNI-ESCALATIONS',
+    name: 'Supervisor Escalation Queue',
+    scope: 'Human-in-the-loop remediation for frozen units (Weather Bypass, 3PL Swap, Emergency Dispatch).',
+  },
+  {
+    id: 'OMNI-AUDIT',
+    name: 'Dispatch Governance Audit Log',
+    scope: 'Immutable timestamped record of autonomous optimizations, freezes, and supervisor actions.',
+  },
+];
+
+export const RELAY_STUDIO_SUBMODULES: OverseenSubmoduleSpec[] = [
+  {
+    id: 'RELAY-AUTOPILOT',
+    name: 'Autonomous Social Strategy Agent',
+    scope: 'Cadence-driven autonomous campaign generation tuned to brand voice and target audience.',
+  },
+  {
+    id: 'RELAY-CATEGORIES',
+    name: 'Evergreen Content Categories',
+    scope: 'FIFO/Shuffle recurring content queues with weekly publishing targets and pause controls.',
+  },
+  {
+    id: 'RELAY-COMPOSER',
+    name: 'Multi-Platform Post Studio',
+    scope: 'Platform-tailored post variants across LinkedIn, X, Instagram, Facebook, Threads, and TikTok.',
+  },
+  {
+    id: 'RELAY-CALENDAR',
+    name: 'Schedule & Release Queue',
+    scope: 'Automated weekly publishing time slots and draft-to-scheduled promotion approvals.',
+  },
+  {
+    id: 'RELAY-PROFILES',
+    name: 'Connected Social Profiles',
+    scope: 'Channel handle health, follower metrics, engagement rate telemetry, and posting windows.',
   },
 ];
 
@@ -426,16 +486,164 @@ export const NEWS_CLIENT_ROLE_PROFILES: Record<
   },
 };
 
+export const OMNIFLOW_CLIENT_ROLE_PROFILES: Record<
+  'omniflow-supervisor' | 'omniflow-operator',
+  ClientRoleProfile
+> = {
+  'omniflow-supervisor': {
+    key: 'omniflow-supervisor',
+    title: 'Dispatch Supervisor & Escalation Lead',
+    shortLabel: 'Dispatch Supervisor',
+    description:
+      'Full OmniFlow Dispatch control including deterministic safety barrier monitoring, human-in-the-loop escalation resolution, and fleet audit logs.',
+    defaultModules: ['OMNI-PIPELINE', 'OMNI-GUARDRAILS', 'OMNI-ESCALATIONS', 'OMNI-AUDIT'],
+    defaultDuties: [
+      'Review FROZEN_ESCALATED dispatches triggered by DOT HOS, weight, or SOS barriers',
+      'Authorize Weather Bypass, Regional 3PL Swap, or Emergency Dispatch remediations',
+      'Audit model route-confidence scores below the 85% deterministic safety gate',
+      'Maintain SLA compliance across VIP and regulated consignment corridors',
+    ],
+    focusWorkflows: [
+      {
+        title: 'Supervisor Escalation Queue',
+        detail: 'Resolve frozen dispatches with auditable remediation codes via OMNI-ESCALATIONS.',
+        metricLabel: 'Human-in-the-Loop',
+      },
+      {
+        title: 'Deterministic Safety Barriers',
+        detail: 'Enforce SOS, HOS <45m, and 80,000 lb axle limits via OMNI-GUARDRAILS.',
+        metricLabel: 'Zero Bypass',
+      },
+      {
+        title: 'Dispatch Telemetry Trace',
+        detail: 'Verify confidence gating and autonomous corridor resequencing via OMNI-AUDIT.',
+        metricLabel: 'Full Traceability',
+      },
+    ],
+  },
+  'omniflow-operator': {
+    key: 'omniflow-operator',
+    title: 'Operations Telemetry Analyst',
+    shortLabel: 'Telemetry Analyst',
+    description:
+      'Monitor live OmniFlow dispatch telemetry, deterministic guardrail states, and trace timelines with read-only escalation visibility.',
+    defaultModules: ['OMNI-PIPELINE', 'OMNI-GUARDRAILS', 'OMNI-AUDIT'],
+    defaultDuties: [
+      'Monitor autonomous corridor resequencing across active corridors',
+      'Flag approaching DOT Hours-of-Service thresholds before gate freeze',
+      'Verify delayed shipment ETAs against client VIP SLA windows',
+    ],
+    focusWorkflows: [
+      {
+        title: 'Live Fleet Telemetry Feed',
+        detail: 'Track speed, remaining HOS, axle load, and delay predictions via OMNI-PIPELINE.',
+        metricLabel: 'Live Feed',
+      },
+      {
+        title: 'Guardrail Compliance Readout',
+        detail: 'Inspect active deterministic thresholds across corridors via OMNI-GUARDRAILS.',
+        metricLabel: 'Audit Ready',
+      },
+    ],
+  },
+};
+
+export const RELAY_STUDIO_CLIENT_ROLE_PROFILES: Record<
+  'relay-director' | 'relay-editor',
+  ClientRoleProfile
+> = {
+  'relay-director': {
+    key: 'relay-director',
+    title: 'Brand Director & Autopilot Owner',
+    shortLabel: 'Brand Director',
+    description:
+      'Full Relay Studio (HivePilot) access covering Autopilot strategy generation, evergreen category queues, publishing calendar, and social profiles.',
+    defaultModules: [
+      'RELAY-AUTOPILOT',
+      'RELAY-CATEGORIES',
+      'RELAY-COMPOSER',
+      'RELAY-CALENDAR',
+      'RELAY-PROFILES',
+    ],
+    defaultDuties: [
+      'Set brand voice guidelines and autonomous publishing cadence in Autopilot',
+      'Tune evergreen category FIFO/Shuffle weights and weekly post targets',
+      'Approve scheduled cross-platform post variants before queue release',
+      'Audit connected social profile engagement rates and posting windows',
+    ],
+    focusWorkflows: [
+      {
+        title: 'Autonomous Strategy Agent',
+        detail: 'Generate multi-platform campaign batches aligned to brand voice via RELAY-AUTOPILOT.',
+        metricLabel: 'Autopilot Active',
+      },
+      {
+        title: 'Evergreen Category Queues',
+        detail: 'Recycle high-performing pillars automatically via RELAY-CATEGORIES.',
+        metricLabel: 'Evergreen Loops',
+      },
+      {
+        title: 'Multi-Channel Post Studio',
+        detail: 'Publish tailored variants for LinkedIn, X, Instagram, and Threads via RELAY-COMPOSER.',
+        metricLabel: 'Cross-Platform',
+      },
+    ],
+  },
+  'relay-editor': {
+    key: 'relay-editor',
+    title: 'Content Producer & Queue Editor',
+    shortLabel: 'Content Producer',
+    description:
+      'Focused workspace for drafting platform post variants, curating evergreen category queues, and managing the release calendar.',
+    defaultModules: ['RELAY-CATEGORIES', 'RELAY-COMPOSER', 'RELAY-CALENDAR'],
+    defaultDuties: [
+      'Draft platform-tailored copy and hashtags inside Post Studio',
+      'Assign approved posts into evergreen FIFO or Shuffle category queues',
+      'Verify weekly calendar slot coverage across active brand pillars',
+    ],
+    focusWorkflows: [
+      {
+        title: 'Post Studio & Variants',
+        detail: 'Refine channel-specific hooks and visual assets via RELAY-COMPOSER.',
+        metricLabel: 'Editorial Queue',
+      },
+      {
+        title: 'Weekly Publishing Calendar',
+        detail: 'Balance cadence slots across product drops and insights via RELAY-CALENDAR.',
+        metricLabel: 'Scheduled Slots',
+      },
+    ],
+  },
+};
+
 export const CLIENT_ROLE_PROFILES: Record<ClientRoleKey, ClientRoleProfile> = {
   ...DAVI_CLIENT_ROLE_PROFILES,
   ...NEWS_CLIENT_ROLE_PROFILES,
+  ...OMNIFLOW_CLIENT_ROLE_PROFILES,
+  ...RELAY_STUDIO_CLIENT_ROLE_PROFILES,
 };
 
 export function getClientRoleProfilesForAsset(assetId: string): ClientRoleProfile[] {
   if (assetId === ROLLERO_NEWS_ASSET_ID) {
     return Object.values(NEWS_CLIENT_ROLE_PROFILES);
   }
+  if (assetId === OMNIFLOW_ASSET_ID) {
+    return Object.values(OMNIFLOW_CLIENT_ROLE_PROFILES);
+  }
+  if (assetId === RELAY_STUDIO_ASSET_ID) {
+    return Object.values(RELAY_STUDIO_CLIENT_ROLE_PROFILES);
+  }
   return Object.values(DAVI_CLIENT_ROLE_PROFILES);
+}
+
+export function getSubmodulesForAsset(
+  assetId: string,
+  daviModules: OverseenSubmoduleSpec[]
+): OverseenSubmoduleSpec[] {
+  if (assetId === ROLLERO_NEWS_ASSET_ID) return ROLLERO_NEWS_SUBMODULES;
+  if (assetId === OMNIFLOW_ASSET_ID) return OMNIFLOW_SUBMODULES;
+  if (assetId === RELAY_STUDIO_ASSET_ID) return RELAY_STUDIO_SUBMODULES;
+  return daviModules;
 }
 
 export const SALE_CATEGORIES: FinancialCategory[] = [

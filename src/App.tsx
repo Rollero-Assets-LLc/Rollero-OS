@@ -13,6 +13,8 @@ import { OnboardingAndAssetsModule } from './components/OnboardingAndAssetsModul
 import { OverviewModule } from './components/OverviewModule';
 import { PortfolioRegistryModule } from './components/PortfolioRegistryModule';
 import { RolleroNewsPortal } from './components/news/RolleroNewsPortal';
+import { OmniFlowDispatchWorkspace } from './components/products/OmniFlowDispatchWorkspace';
+import { RelayStudioWorkspace } from './components/products/RelayStudioWorkspace';
 import { SharedPlatformsModule } from './components/SharedPlatformsModule';
 import { Sidebar } from './components/Sidebar';
 import { StageGateModule } from './components/StageGateModule';
@@ -21,7 +23,12 @@ import {
   FirebaseGovernanceProvider,
   useFirebaseGovernance,
 } from './context/FirebaseGovernanceContext';
-import { ROLLERO_NEWS_ASSET_ID } from './data/rolleroPortfolio';
+import {
+  OMNIFLOW_ASSET_ID,
+  RELAY_STUDIO_ASSET_ID,
+  RELAY_STUDIO_SUBMODULES,
+  ROLLERO_NEWS_ASSET_ID,
+} from './data/rolleroPortfolio';
 import { GovernanceModuleId, LifecycleStage, PortfolioEntity } from './types/governance';
 import { resolveNewsAccessPolicy } from './utils/accessControl';
 import {
@@ -450,6 +457,37 @@ function GovernanceShell() {
                   }}
                 />
               )}
+
+              {activeModule === 'omni-flow' && (() => {
+                const omniAsset = overseenAssets.find((a) => a.entityId === OMNIFLOW_ASSET_ID);
+                return (
+                  <OmniFlowDispatchWorkspace
+                    accessLevel="level-1-staff"
+                    userEmail={user.email ?? 'Staff'}
+                    roleLabel="Rollero Staff · Supervisor & Telemetry Command"
+                    connectionStatus={omniAsset?.connectionStatus ?? 'Connected'}
+                    canResolveEscalations={true}
+                    onOpenOnboarding={() => handleNavigateModule('client-onboarding')}
+                  />
+                );
+              })()}
+
+              {activeModule === 'relay-studio' && (() => {
+                const relayAsset = overseenAssets.find((a) => a.entityId === RELAY_STUDIO_ASSET_ID);
+                return (
+                  <RelayStudioWorkspace
+                    accessLevel="level-1-staff"
+                    roleLabel="Rollero Staff · Full Studio & Brand Oversight"
+                    connectionStatus={relayAsset?.connectionStatus ?? 'Connected'}
+                    enabledModules={
+                      relayAsset?.overseenModules.length
+                        ? relayAsset.overseenModules
+                        : RELAY_STUDIO_SUBMODULES.map((m) => m.id)
+                    }
+                    onOpenOnboarding={() => handleNavigateModule('client-onboarding')}
+                  />
+                );
+              })()}
 
               {activeModule === 'rollero-news' && (() => {
                 const newsAsset = overseenAssets.find((a) => a.entityId === ROLLERO_NEWS_ASSET_ID);

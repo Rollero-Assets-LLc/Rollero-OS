@@ -8,6 +8,8 @@ export type GovernanceModuleId =
   | 'financials'
   | 'client-onboarding'
   | 'rollero-news'
+  | 'omni-flow'
+  | 'relay-studio'
   | 'audit-trail';
 
 export type UserAccessLevel = 'level-1-governing' | 'level-2-client';
@@ -24,7 +26,11 @@ export type ClientRoleKey =
   | 'compliance-finance'
   | 'maintenance-ops'
   | 'news-reader'
-  | 'news-contributor';
+  | 'news-contributor'
+  | 'omniflow-supervisor'
+  | 'omniflow-operator'
+  | 'relay-director'
+  | 'relay-editor';
 
 export type LifecycleStage =
   | 'Seed / Charter'

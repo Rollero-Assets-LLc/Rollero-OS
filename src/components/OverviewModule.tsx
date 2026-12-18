@@ -218,12 +218,13 @@ export function OverviewModule({
             {activeStaffRole === 'onboarding-lead' && (
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <div className="text-slate-500">1st Overseen Asset</div>
-                  <div className="font-semibold text-slate-900 mt-0.5 truncate">
-                    {daviAsset?.name ?? 'Davi AI Ecosystem'}
+                  <div className="text-slate-500">Overseen Products</div>
+                  <div className="font-mono text-lg font-semibold text-slate-900 tabular-nums mt-0.5">
+                    {overseenAssets.filter((a) => a.connectionStatus === 'Connected').length}/
+                    {overseenAssets.length || 4}
                   </div>
-                  <div className="text-[11px] text-slate-600 mt-0.5">
-                    {daviAsset?.connectionStatus ?? 'Awaiting Project Access'}
+                  <div className="text-[11px] text-slate-600 mt-0.5 truncate">
+                    {daviAsset?.name ?? 'Davi'}, OmniFlow, Relay &amp; Mag
                   </div>
                 </div>
                 <div>

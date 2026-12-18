@@ -7,7 +7,9 @@ import {
   History,
   Layers,
   Newspaper,
+  Radio,
   Scale,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -52,7 +54,9 @@ const NAV_GROUPS: {
     items: [
       { id: 'stage-gates', label: 'Release Approvals', icon: GitBranch },
       { id: 'shared-platforms', label: 'Shared Tech & Davi', icon: Layers },
-      { id: 'rollero-news', label: 'RolleroNews', icon: Newspaper },
+      { id: 'omni-flow', label: 'OmniFlow Dispatch', icon: Radio },
+      { id: 'relay-studio', label: 'Relay Studio', icon: Sparkles },
+      { id: 'rollero-news', label: 'Rollero Magazine', icon: Newspaper },
       { id: 'ip-compliance', label: 'IP & Security', icon: FileCheck2 },
     ],
   },

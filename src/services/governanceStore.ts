@@ -18,12 +18,23 @@ import {
 import {
   CLIENT_ROLE_PROFILES,
   DAVI_APP_URL,
+  DAVI_REPO_URL,
   INITIAL_AUDIT_EVENTS,
   INITIAL_DAVI_SUBMODULES,
   INITIAL_ENTITIES,
   INITIAL_FINANCIAL_ENTRIES,
   INITIAL_RESOLUTIONS,
   INITIAL_STAGE_GATE_REQUESTS,
+  OMNIFLOW_APP_URL,
+  OMNIFLOW_ASSET_ID,
+  OMNIFLOW_ASSET_NAME,
+  OMNIFLOW_REPO_URL,
+  OMNIFLOW_SUBMODULES,
+  RELAY_STUDIO_APP_URL,
+  RELAY_STUDIO_ASSET_ID,
+  RELAY_STUDIO_ASSET_NAME,
+  RELAY_STUDIO_REPO_URL,
+  RELAY_STUDIO_SUBMODULES,
   ROLLERO_NEWS_ASSET_ID,
   ROLLERO_NEWS_ASSET_NAME,
   ROLLERO_NEWS_REPO_URL,
@@ -158,15 +169,53 @@ function buildInitialOverseenAssets(workspace: GovernanceWorkspace): OverseenAss
       entityId: 'ENT-001',
       name: 'Davi AI Portfolio Ecosystem',
       connectionStatus: 'Connected',
-      environment: 'Sandbox / Beta',
-      repositoryUrl: '',
+      environment: 'Production',
+      repositoryUrl: DAVI_REPO_URL,
       productionUrl: DAVI_APP_URL,
-      firebaseProjectId: 'organic-computing-xv85f',
+      firebaseProjectId: 'rolleroos',
       overseenModules: INITIAL_DAVI_SUBMODULES.map((m) => m.id),
       clientOnboardingEnabled: true,
       leadOperatorEmail: BELINDA_BETA_EMAIL,
       notes:
-        'First commercial asset connected under Rollero OS oversight and Level 2 client onboarding.',
+        'Commercial HUD/LIHTC property ecosystem governed under Rollero OS and Level 2 client onboarding.',
+      lastSyncedAt: formatTimestampNow(),
+    },
+    {
+      id: 'AST-ENT-004',
+      workspaceId: workspace.id,
+      ownerUid: workspace.ownerUid,
+      allowedEmails: workspace.allowedEmails,
+      entityId: OMNIFLOW_ASSET_ID,
+      name: OMNIFLOW_ASSET_NAME,
+      connectionStatus: 'Connected',
+      environment: 'Production',
+      repositoryUrl: OMNIFLOW_REPO_URL,
+      productionUrl: OMNIFLOW_APP_URL,
+      firebaseProjectId: 'rolleroos',
+      overseenModules: OMNIFLOW_SUBMODULES.map((m) => m.id),
+      clientOnboardingEnabled: true,
+      leadOperatorEmail: BELINDA_BETA_EMAIL,
+      notes:
+        'Autonomous multi-agent dispatch control console with deterministic safety barriers under Rollero OS.',
+      lastSyncedAt: formatTimestampNow(),
+    },
+    {
+      id: 'AST-ENT-003',
+      workspaceId: workspace.id,
+      ownerUid: workspace.ownerUid,
+      allowedEmails: workspace.allowedEmails,
+      entityId: RELAY_STUDIO_ASSET_ID,
+      name: RELAY_STUDIO_ASSET_NAME,
+      connectionStatus: 'Connected',
+      environment: 'Sandbox / Beta',
+      repositoryUrl: RELAY_STUDIO_REPO_URL,
+      productionUrl: RELAY_STUDIO_APP_URL,
+      firebaseProjectId: 'rolleroos',
+      overseenModules: RELAY_STUDIO_SUBMODULES.map((m) => m.id),
+      clientOnboardingEnabled: true,
+      leadOperatorEmail: BELINDA_BETA_EMAIL,
+      notes:
+        'Autonomous AI social media agent & publishing studio governed under Rollero OS.',
       lastSyncedAt: formatTimestampNow(),
     },
     {
@@ -180,12 +229,12 @@ function buildInitialOverseenAssets(workspace: GovernanceWorkspace): OverseenAss
       environment: 'Production',
       repositoryUrl: ROLLERO_NEWS_REPO_URL,
       productionUrl: 'https://rolleromagazine.rolleroassets.com',
-      firebaseProjectId: 'organic-computing-xv85f',
+      firebaseProjectId: 'rolleroos',
       overseenModules: ROLLERO_NEWS_SUBMODULES.map((m) => m.id),
       clientOnboardingEnabled: true,
       leadOperatorEmail: BELINDA_BETA_EMAIL,
       notes:
-        'Migrated Rollero Magazine publication governed by Rollero OS authentication, reader roles, and editorial permissions.',
+        'Rollero Magazine publication governed by Rollero OS authentication, reader roles, and editorial permissions.',
       lastSyncedAt: formatTimestampNow(),
     },
   ];
@@ -510,31 +559,36 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
         }
         hasWrites = true;
       } else {
-        const existingAssetIds = new Set(assetsSnap.docs.map((d) => d.id));
+        const existingAssetMap = new Map(
+          assetsSnap.docs.map((d) => [d.id, d.data() as OverseenAsset])
+        );
         for (const asset of buildInitialOverseenAssets(workspace)) {
-          if (!existingAssetIds.has(asset.id)) {
+          const existing = existingAssetMap.get(asset.id);
+          if (!existing) {
             batch.set(doc(db, 'workspaces', workspace.id, 'overseenAssets', asset.id), {
               ...asset,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
             hasWrites = true;
+          } else if (
+            !existing.productionUrl ||
+            !existing.repositoryUrl ||
+            existing.firebaseProjectId !== 'rolleroos'
+          ) {
+            batch.update(doc(db, 'workspaces', workspace.id, 'overseenAssets', asset.id), {
+              productionUrl: existing.productionUrl || asset.productionUrl,
+              repositoryUrl: existing.repositoryUrl || asset.repositoryUrl,
+              firebaseProjectId: 'rolleroos',
+              connectionStatus:
+                existing.connectionStatus === 'Awaiting Project Access'
+                  ? 'Connected'
+                  : existing.connectionStatus,
+              lastSyncedAt: formatTimestampNow(),
+              updatedAt: serverTimestamp(),
+            });
+            hasWrites = true;
           }
-        }
-        const existingDavi = assetsSnap.docs
-          .find((d) => d.id === 'AST-ENT-001')
-          ?.data() as OverseenAsset | undefined;
-        if (existingDavi && !existingDavi.productionUrl) {
-          batch.update(doc(db, 'workspaces', workspace.id, 'overseenAssets', 'AST-ENT-001'), {
-            productionUrl: DAVI_APP_URL,
-            connectionStatus:
-              existingDavi.connectionStatus === 'Awaiting Project Access'
-                ? 'Connected'
-                : existingDavi.connectionStatus,
-            lastSyncedAt: formatTimestampNow(),
-            updatedAt: serverTimestamp(),
-          });
-          hasWrites = true;
         }
       }
 

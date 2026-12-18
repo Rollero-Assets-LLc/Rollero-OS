@@ -5,6 +5,8 @@ import { AboutUsPage } from './AboutUsPage';
 import { DaviEcosystemPage } from './DaviEcosystemPage';
 import { HomeLandingPage } from './HomeLandingPage';
 import { LandingHeader, MarketingPageId } from './LandingHeader';
+import { OmniFlowPage } from './OmniFlowPage';
+import { RelayStudioPage } from './RelayStudioPage';
 import { RolleroNewsPublicView } from './RolleroNewsPublicView';
 import { RolleroOsPage } from './RolleroOsPage';
 
@@ -79,6 +81,18 @@ export function PublicSiteShell({
             onOpenPortal={() => onOpenPortal('davi-ecosystem')}
           />
         )}
+        {activePage === 'omni-flow' && (
+          <OmniFlowPage
+            onNavigatePage={handleNavigatePage}
+            onOpenPortal={() => onOpenPortal('omni-flow')}
+          />
+        )}
+        {activePage === 'relay-studio' && (
+          <RelayStudioPage
+            onNavigatePage={handleNavigatePage}
+            onOpenPortal={() => onOpenPortal('relay-studio')}
+          />
+        )}
         {activePage === 'rollero-os' && (
           <RolleroOsPage
             onNavigatePage={handleNavigatePage}
@@ -130,6 +144,20 @@ export function PublicSiteShell({
               className="hover:text-slate-900"
             >
               Davi Ecosystem
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigatePage('omni-flow')}
+              className="hover:text-slate-900"
+            >
+              OmniFlow
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigatePage('relay-studio')}
+              className="hover:text-slate-900"
+            >
+              Relay Studio
             </button>
             <button
               type="button"
