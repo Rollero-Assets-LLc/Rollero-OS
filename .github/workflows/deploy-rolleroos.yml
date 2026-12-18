@@ -1,0 +1,61 @@
+name: Deploy Rollero OS (5 Sites) to Firebase Hosting
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify Firebase Service Account secret is set
+        env:
+          SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ROLLEROOS }}
+        run: |
+          if [ -z "$SA_KEY" ]; then
+            echo "::error::Missing GitHub Secret FIREBASE_SERVICE_ACCOUNT_ROLLEROOS. Generate a Service Account JSON key in Firebase Console (rolleroos -> Project Settings -> Service accounts) and add it under GitHub Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          printf '%s' "$SA_KEY" > "${{ runner.temp }}/firebase-sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=${{ runner.temp }}/firebase-sa.json" >> "$GITHUB_ENV"
+
+      - name: Apply rolleroos Web App config if secret is provided
+        env:
+          APP_CONFIG: ${{ secrets.FIREBASE_CONFIG_ROLLEROOS }}
+        run: |
+          if [ -n "$APP_CONFIG" ]; then
+            printf '%s' "$APP_CONFIG" > firebase-applet-config.json
+            echo "Applied custom FIREBASE_CONFIG_ROLLEROOS to firebase-applet-config.json"
+          else
+            echo "FIREBASE_CONFIG_ROLLEROOS not set; building with repository firebase-applet-config.json"
+          fi
+
+      - name: Install dependencies & build app
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Deploy all 5 Hosting sites to rolleroos
+        run: npx --yes firebase-tools deploy --only hosting --project rolleroos --non-interactive
+
+      - name: Deploy Firestore security rules to rolleroos (if database exists)
+        run: |
+          npx --yes firebase-tools deploy --only firestore:rules --project rolleroos --non-interactive || echo "Skipped firestore:rules deployment (create default Firestore database in rolleroos first if needed)."
+
+      - name: Clean up temporary credentials
+        if: always()
+        run: rm -f "${{ runner.temp }}/firebase-sa.json"
