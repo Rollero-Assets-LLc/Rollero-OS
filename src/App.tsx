@@ -19,6 +19,7 @@ import { RelayStudioWorkspace } from './components/products/RelayStudioWorkspace
 import { SharedPlatformsModule } from './components/SharedPlatformsModule';
 import { Sidebar } from './components/Sidebar';
 import { StageGateModule } from './components/StageGateModule';
+import { SupportChatWidget } from './components/SupportChatWidget';
 import { TopBar } from './components/TopBar';
 import {
   FirebaseGovernanceProvider,
@@ -767,6 +768,17 @@ function GovernanceShell() {
       />
 
       <CharterModal open={charterModalOpen} onClose={() => setCharterModalOpen(false)} />
+
+      <SupportChatWidget
+        surfaceLabel="Rollero OS Portal"
+        userEmail={user.email ?? ''}
+        userName={activePartner}
+        userRole="staff"
+        onNavigateContact={() => {
+          setActivePage('contact');
+          setActiveSurface('public');
+        }}
+      />
     </div>
   );
 }

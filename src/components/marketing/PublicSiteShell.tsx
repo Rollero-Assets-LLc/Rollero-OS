@@ -10,6 +10,7 @@ import { OmniFlowPage } from './OmniFlowPage';
 import { RelayStudioPage } from './RelayStudioPage';
 import { RolleroNewsPublicView } from './RolleroNewsPublicView';
 import { RolleroOsPage } from './RolleroOsPage';
+import { SupportChatWidget } from '../SupportChatWidget';
 
 interface PublicSiteShellProps {
   activePage: MarketingPageId;
@@ -201,6 +202,29 @@ export function PublicSiteShell({
           </div>
         </div>
       </footer>
+
+      <SupportChatWidget
+        surfaceLabel={
+          activePage === 'overview'
+            ? 'ROLLERO Assets Website'
+            : activePage === 'davi-ecosystem'
+              ? 'Davi Ecosystem Preview'
+              : activePage === 'omni-flow'
+                ? 'OmniFlow Preview'
+                : activePage === 'relay-studio'
+                  ? 'Relay Studio Preview'
+                  : activePage === 'rollero-os'
+                    ? 'Rollero OS Preview'
+                    : activePage === 'rollero-news'
+                      ? 'Rollero Magazine'
+                      : activePage === 'about'
+                        ? 'About Us'
+                        : 'Contact Us'
+        }
+        userEmail={userEmail}
+        userRole={isSignedIn ? 'staff' : 'public'}
+        onNavigateContact={() => handleNavigatePage('contact')}
+      />
     </div>
   );
 }

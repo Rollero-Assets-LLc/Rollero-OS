@@ -494,13 +494,56 @@ export function HelpAndHowToModule({
         )}
       </section>
 
+      {/* Optional Phone & SMS Support Roadmap */}
+      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+          <div>
+            <h3 className="font-display text-base font-semibold text-slate-900">
+              Customer Support Messaging &amp; Optional Phone / SMS Setup
+            </h3>
+            <p className="text-xs text-slate-600 mt-1">
+              Right now, the floating <strong>Support</strong> button is live across the website,
+              Rollero OS, and Davi portals at zero cost while testing continues and pricing is still
+              being finalized.
+            </p>
+          </div>
+          <span className="text-xs font-medium text-blue-700 whitespace-nowrap">
+            In-App Live · SMS Optional
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600 leading-relaxed">
+          <div className="p-4 border border-slate-200 rounded-md space-y-1">
+            <div className="font-semibold text-slate-900">Now: Free In-App Support</div>
+            <p>
+              Instant answers for common questions. Harborview tenant and manager notes route live
+              to Firestore; public visitor notes save with a reference ID.
+            </p>
+          </div>
+          <div className="p-4 border border-slate-200 rounded-md space-y-1">
+            <div className="font-semibold text-slate-900">Testing SMS: Textbee.dev</div>
+            <p>
+              Free tier up to 300 SMS/month using an Android phone and SIM you already own. Useful
+              for internal testing before paying carrier fees.
+            </p>
+          </div>
+          <div className="p-4 border border-slate-200 rounded-md space-y-1">
+            <div className="font-semibold text-slate-900">Production Line (Later)</div>
+            <p>
+              Connect SignalWire (~$0.50/mo) or Telnyx (~$1.00/mo) plus US A2P 10DLC registration
+              (~$15/mo campaign) once pricing and sales launch.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Need More Help */}
       <section className="bg-slate-900 text-white rounded-lg p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h3 className="font-display text-lg font-semibold">Still stuck or need onboarding help?</h3>
           <p className="text-xs text-slate-300 mt-1">
-            Visit the Contact Us page to submit a question, or watch the 24-second Rollero OS
-            walkthrough on the public product page.
+            Visit the Contact Us page to leave a question or early-access note, or watch the
+            24-second Rollero OS walkthrough on the public product page.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">

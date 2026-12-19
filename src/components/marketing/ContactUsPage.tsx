@@ -24,7 +24,7 @@ export function ContactUsPage({ onNavigatePage }: ContactUsPageProps) {
   const [company, setCompany] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [topic, setTopic] = useState('Rollero OS Walkthrough & Demo');
+  const [topic, setTopic] = useState('Early Access & Testing Updates');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submittedRecord, setSubmittedRecord] = useState<StoredContactInquiry | null>(null);
@@ -90,8 +90,8 @@ export function ContactUsPage({ onNavigatePage }: ContactUsPageProps) {
             Let’s talk about simplifying your business operations.
           </h1>
           <p className="text-base text-slate-600 leading-relaxed mt-4 max-w-[60ch]">
-            Questions about Rollero OS, pricing for your team, client onboarding, or any of our
-            software products? Send us a quick note below and we will follow up directly.
+            We are actively testing these products and have not finalized pricing yet. Share
+            feedback, ask a question, or leave a note below to hear when early access opens.
           </p>
         </div>
 
@@ -314,11 +314,11 @@ export function ContactUsPage({ onNavigatePage }: ContactUsPageProps) {
                     onChange={(e) => setTopic(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-2 focus:outline-blue-700"
                   >
-                    <option>Rollero OS Walkthrough &amp; Demo</option>
-                    <option>Pricing &amp; Pilot Setup</option>
-                    <option>Davi AI Ecosystem Inquiry</option>
-                    <option>OmniFlow Dispatch Inquiry</option>
-                    <option>Relay Studio Inquiry</option>
+                    <option>Early Access &amp; Testing Updates</option>
+                    <option>Product Feedback or Feature Idea</option>
+                    <option>Davi AI Ecosystem Preview</option>
+                    <option>OmniFlow Dispatch Preview</option>
+                    <option>Relay Studio Preview</option>
                     <option>Partnership or Press</option>
                     <option>General Question</option>
                   </select>

@@ -41,6 +41,7 @@ import {
   isDaviPropertyManagerEmail,
   isDaviTenantDemoEmail,
 } from '../data/daviHistoricalData';
+import { SupportChatWidget } from './SupportChatWidget';
 
 interface ClientPortalShellProps {
   clientEntitlements: ClientAccount[];
@@ -629,6 +630,50 @@ export function ClientPortalShell({
         </section>
       </main>
       )}
+
+      <SupportChatWidget
+        surfaceLabel={
+          activeClient.assetId === 'ENT-001'
+            ? effectiveRoleKey === 'tenant-resident' ||
+              (!isStaffPreview && isDaviTenantDemoEmail(activeClient.clientEmail))
+              ? 'Davi Resident Portal'
+              : 'Davi Operations Workspace'
+            : activeClient.assetName
+        }
+        userEmail={userEmail}
+        userName={
+          isMaintenanceSupervisor
+            ? DAVI_MAINTENANCE_SUPERVISOR_NAME
+            : isPropertyManager
+              ? DAVI_PROPERTY_MANAGER_NAME
+              : isLeasingAgent
+                ? DAVI_LEASING_AGENT_NAME
+                : isDaviTenantDemoEmail(activeClient.clientEmail)
+                  ? DAVI_TENANT_DEMO_NAME
+                  : activeClient.clientName
+        }
+        userRole={
+          activeClient.assetId === 'ENT-001'
+            ? effectiveRoleKey === 'tenant-resident' ||
+              (!isStaffPreview && isDaviTenantDemoEmail(activeClient.clientEmail))
+              ? 'tenant'
+              : isDaviDemoHistoryEmail(activeClient.clientEmail) ||
+                  isLeasingAgent ||
+                  isPropertyManager ||
+                  isMaintenanceSupervisor
+                ? 'manager'
+                : 'staff'
+            : 'staff'
+        }
+        canRouteToHarborviewLive={
+          activeClient.assetId === 'ENT-001' &&
+          (isDaviTenantDemoEmail(userEmail) ||
+            isDaviDemoHistoryEmail(userEmail) ||
+            isLeasingAgent ||
+            isPropertyManager ||
+            isMaintenanceSupervisor)
+        }
+      />
     </div>
   );
 }
