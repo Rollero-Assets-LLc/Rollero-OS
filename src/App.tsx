@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AuditTrailModule } from './components/AuditTrailModule';
 import { AuthGate } from './components/AuthGate';
 import { CapitalPartnersModule } from './components/CapitalPartnersModule';
@@ -34,6 +34,11 @@ import {
   ROLLERO_NEWS_SUBMODULES,
   OMNIFLOW_SUBMODULES,
 } from './data/rolleroPortfolio';
+import {
+  DAVI_DEMO_ORG_NAME,
+  DAVI_MAINTENANCE_SUPERVISOR_NAME,
+  isDaviMaintenanceSupervisorEmail,
+} from './data/daviHistoricalData';
 import {
   ClientAccount,
   ClientRoleKey,
@@ -123,24 +128,31 @@ function buildStaffStandaloneAccount(
   };
   const spec = specs[product];
   const asset = overseenAssets.find((a) => a.entityId === spec.assetId);
-  const roleProfile = CLIENT_ROLE_PROFILES[spec.roleKey];
+  const isFrankSupervisor =
+    product === 'davi-ecosystem' && isDaviMaintenanceSupervisorEmail(userEmail);
+  const effectiveRoleKey: ClientRoleKey = isFrankSupervisor ? 'maintenance-ops' : spec.roleKey;
+  const roleProfile = CLIENT_ROLE_PROFILES[effectiveRoleKey];
   return {
     id: `standalone-${product}`,
     workspaceId: 'staff-standalone',
     ownerUid: 'staff',
     allowedEmails: [userEmail],
     clientEmail: userEmail,
-    clientName: 'ROLLERO Staff Operator',
-    organizationName: asset?.name ?? spec.assetName,
-    clientRoleKey: spec.roleKey,
+    clientName: isFrankSupervisor
+      ? `${DAVI_MAINTENANCE_SUPERVISOR_NAME} (Maintenance Supervisor)`
+      : 'ROLLERO Staff Operator',
+    organizationName: isFrankSupervisor ? DAVI_DEMO_ORG_NAME : (asset?.name ?? spec.assetName),
+    clientRoleKey: effectiveRoleKey,
     assignedDuties: roleProfile.defaultDuties,
     assetId: spec.assetId,
     assetName: spec.assetName,
-    enabledModules: spec.modules,
-    unitAllocation: spec.units,
+    enabledModules: isFrankSupervisor ? roleProfile.defaultModules : spec.modules,
+    unitAllocation: isFrankSupervisor ? 240 : spec.units,
     status: 'Active',
     onboardedBy: userEmail,
-    notes: 'Standalone product launch session.',
+    notes: isFrankSupervisor
+      ? 'Maintenance Supervisor landing session for Harborview Residential Group.'
+      : 'Standalone product launch session.',
   };
 }
 
@@ -227,11 +239,29 @@ function GovernanceShell() {
   const [standaloneProduct, setStandaloneProduct] = useState<StandaloneProductKey | null>(
     isStandaloneProduct(initialDomain.portalTarget) ? initialDomain.portalTarget : null
   );
+  const didAutoRouteSupervisor = useRef(false);
 
   useEffect(() => {
     const config = getProjectDomainConfigForPage(activePage);
     document.title = config.pageTitle;
   }, [activePage]);
+
+  useEffect(() => {
+    if (!user) {
+      didAutoRouteSupervisor.current = false;
+      return;
+    }
+    if (
+      !didAutoRouteSupervisor.current &&
+      activeSurface === 'portal' &&
+      !needsEmailVerification &&
+      isDaviMaintenanceSupervisorEmail(user.email)
+    ) {
+      didAutoRouteSupervisor.current = true;
+      setStandaloneProduct('davi-ecosystem');
+      setPortalProject('davi-ecosystem');
+    }
+  }, [activeSurface, needsEmailVerification, user]);
 
   function handleOpenPortal(targetProject?: PortalProjectTarget | null) {
     const resolvedTarget = targetProject ?? getPortalProjectFromPage(activePage);

@@ -56,6 +56,11 @@ service cloud.firestore {
       return isCorporateEmail() || isBootstrapAdmin();
     }
 
+    function isDaviDemoOperator() {
+      return isAuthorizedAccount()
+        || (isVerifiedEmail() && normalizedEmail() in ['bmn2179@gmail.com', 'cristiandavidson76@gmail.com', 'bmn1190dl@gmail.com']);
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -442,7 +447,7 @@ service cloud.firestore {
         && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
         && data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120
         && data.clientRoleKey in [
-          'portfolio-owner', 'property-manager', 'compliance-finance', 'maintenance-ops',
+          'portfolio-owner', 'property-manager', 'compliance-finance', 'maintenance-ops', 'tenant-resident',
           'news-reader', 'news-contributor',
           'omniflow-supervisor', 'omniflow-operator',
           'relay-director', 'relay-editor'
@@ -457,6 +462,87 @@ service cloud.firestore {
         && data.notes is string && data.notes.size() <= 500
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidDaviTenantRequest(data) {
+      return data.keys().hasAll([
+          'id', 'organizationName', 'propertyId', 'propertyName', 'unit', 'leaseId',
+          'tenantEmail', 'tenantName', 'title', 'details', 'category', 'priority',
+          'status', 'vendor', 'costUsd', 'managerNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'organizationName', 'propertyId', 'propertyName', 'unit', 'leaseId',
+          'tenantEmail', 'tenantName', 'title', 'details', 'category', 'priority',
+          'status', 'vendor', 'costUsd', 'managerNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() >= 3 && data.id.size() <= 64
+        && data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120
+        && data.propertyId is string && data.propertyId in ['PROP-01', 'PROP-02', 'PROP-03', 'PROP-04']
+        && data.propertyName is string && data.propertyName.size() >= 1 && data.propertyName.size() <= 120
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && data.leaseId is string && data.leaseId.size() >= 3 && data.leaseId.size() <= 40
+        && data.tenantEmail is string && data.tenantEmail.size() >= 3 && data.tenantEmail.size() <= 160
+        && data.tenantName is string && data.tenantName.size() >= 1 && data.tenantName.size() <= 120
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.details is string && data.details.size() <= 800
+        && data.category in ['Plumbing', 'HVAC / Mechanical', 'Safety / Electrical', 'Appliance', 'Unit Turn', 'Lease Renewal', 'General']
+        && data.priority in ['Low', 'Standard', 'High', 'Emergency']
+        && data.status in ['Submitted', 'Scheduled', 'In Progress', 'Completed']
+        && data.vendor is string && data.vendor.size() <= 120
+        && data.costUsd is number && data.costUsd >= 0 && data.costUsd <= 500000
+        && data.managerNote is string && data.managerNote.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDaviTenantPayment(data) {
+      return data.keys().hasAll([
+          'id', 'organizationName', 'propertyId', 'propertyName', 'unit', 'leaseId',
+          'tenantEmail', 'tenantName', 'period', 'amountUsd', 'method', 'confirmation',
+          'status', 'recordedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'organizationName', 'propertyId', 'propertyName', 'unit', 'leaseId',
+          'tenantEmail', 'tenantName', 'period', 'amountUsd', 'method', 'confirmation',
+          'status', 'recordedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() >= 3 && data.id.size() <= 64
+        && data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120
+        && data.propertyId is string && data.propertyId in ['PROP-01', 'PROP-02', 'PROP-03', 'PROP-04']
+        && data.propertyName is string && data.propertyName.size() >= 1 && data.propertyName.size() <= 120
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && data.leaseId is string && data.leaseId.size() >= 3 && data.leaseId.size() <= 40
+        && data.tenantEmail is string && data.tenantEmail.size() >= 3 && data.tenantEmail.size() <= 160
+        && data.tenantName is string && data.tenantName.size() >= 1 && data.tenantName.size() <= 120
+        && data.period is string && data.period.size() == 7 && data.period.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$')
+        && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 50000
+        && data.method in ['ACH Bank Transfer', 'Debit Card', 'Check', 'Wire']
+        && data.confirmation is string && data.confirmation.size() >= 4 && data.confirmation.size() <= 64
+        && data.status in ['Paid', 'Verified']
+        && data.recordedBy is string && data.recordedBy.size() >= 3 && data.recordedBy.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDaviTenantMessage(data) {
+      return data.keys().hasAll([
+          'id', 'organizationName', 'unit', 'leaseId', 'tenantEmail',
+          'senderEmail', 'senderName', 'senderRole', 'body', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'organizationName', 'unit', 'leaseId', 'tenantEmail',
+          'senderEmail', 'senderName', 'senderRole', 'body', 'createdAt'
+        ])
+        && isValidId(data.id) && data.id.size() >= 3 && data.id.size() <= 64
+        && data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && data.leaseId is string && data.leaseId.size() >= 3 && data.leaseId.size() <= 40
+        && data.tenantEmail is string && data.tenantEmail.size() >= 3 && data.tenantEmail.size() <= 160
+        && data.senderEmail is string && data.senderEmail.size() >= 3 && data.senderEmail.size() <= 160
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.senderRole in ['tenant', 'manager']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+        && data.createdAt is timestamp;
     }
 
     // -------------------------------------------------------------------------
@@ -823,6 +909,100 @@ service cloud.firestore {
           && incoming().createdAt == request.time;
         allow update, delete: if false;
       }
+    }
+
+    // -------------------------------------------------------------------------
+    // Davi Live Tenant ↔ Property Management Shared Collections
+    // -------------------------------------------------------------------------
+    match /daviTenantRequests/{reqId} {
+      allow get: if isValidId(reqId) && (
+        isDaviDemoOperator()
+        || (isVerifiedEmail() && existing().tenantEmail == normalizedEmail())
+      );
+      allow list: if isDaviDemoOperator()
+        || (isVerifiedEmail() && resource.data.tenantEmail == normalizedEmail());
+      allow create: if isValidId(reqId)
+        && isValidDaviTenantRequest(incoming())
+        && incoming().id == reqId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isDaviDemoOperator()
+          || (
+            isVerifiedEmail()
+            && incoming().tenantEmail == normalizedEmail()
+            && incoming().status == 'Submitted'
+            && incoming().costUsd == 0
+          )
+        );
+      allow update: if isValidId(reqId)
+        && isDaviDemoOperator()
+        && isValidDaviTenantRequest(incoming())
+        && incoming().id == existing().id
+        && incoming().tenantEmail == existing().tenantEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'vendor', 'costUsd', 'managerNote', 'priority', 'updatedAt'
+        ]);
+      allow delete: if isValidId(reqId) && isAuthorizedAccount();
+    }
+
+    match /daviTenantPayments/{payId} {
+      allow get: if isValidId(payId) && (
+        isDaviDemoOperator()
+        || (isVerifiedEmail() && existing().tenantEmail == normalizedEmail())
+      );
+      allow list: if isDaviDemoOperator()
+        || (isVerifiedEmail() && resource.data.tenantEmail == normalizedEmail());
+      allow create: if isValidId(payId)
+        && isValidDaviTenantPayment(incoming())
+        && incoming().id == payId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isDaviDemoOperator()
+          || (
+            isVerifiedEmail()
+            && incoming().tenantEmail == normalizedEmail()
+            && incoming().status == 'Paid'
+            && incoming().recordedBy == normalizedEmail()
+          )
+        );
+      allow update: if isValidId(payId)
+        && isDaviDemoOperator()
+        && isValidDaviTenantPayment(incoming())
+        && incoming().id == existing().id
+        && incoming().tenantEmail == existing().tenantEmail
+        && incoming().amountUsd == existing().amountUsd
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(payId) && isAuthorizedAccount();
+    }
+
+    match /daviTenantMessages/{msgId} {
+      allow get: if isValidId(msgId) && (
+        isDaviDemoOperator()
+        || (isVerifiedEmail() && existing().tenantEmail == normalizedEmail())
+      );
+      allow list: if isDaviDemoOperator()
+        || (isVerifiedEmail() && resource.data.tenantEmail == normalizedEmail());
+      allow create: if isValidId(msgId)
+        && isValidDaviTenantMessage(incoming())
+        && incoming().id == msgId
+        && incoming().createdAt == request.time
+        && (
+          (isDaviDemoOperator() && incoming().senderRole == 'manager' && incoming().senderEmail == normalizedEmail())
+          || (
+            isVerifiedEmail()
+            && incoming().tenantEmail == normalizedEmail()
+            && incoming().senderEmail == normalizedEmail()
+            && incoming().senderRole == 'tenant'
+          )
+        );
+      allow update: if false;
+      allow delete: if isValidId(msgId) && isAuthorizedAccount();
     }
   }
 }

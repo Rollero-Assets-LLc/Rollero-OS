@@ -42,6 +42,22 @@ import {
   STAFF_ROLE_PROFILES,
 } from '../data/rolleroPortfolio';
 import {
+  DAVI_DEMO_CLIENT_ID,
+  DAVI_DEMO_HISTORY_EMAIL,
+  DAVI_DEMO_ORG_NAME,
+  DAVI_LEASING_AGENT_CLIENT_ID,
+  DAVI_LEASING_AGENT_EMAIL,
+  DAVI_LEASING_AGENT_NAME,
+  DAVI_PROPERTY_MANAGER_CLIENT_ID,
+  DAVI_PROPERTY_MANAGER_EMAIL,
+  DAVI_PROPERTY_MANAGER_NAME,
+  DAVI_TENANT_DEMO_CLIENT_ID,
+  DAVI_TENANT_DEMO_EMAIL,
+  DAVI_TENANT_DEMO_LEASE_ID,
+  DAVI_TENANT_DEMO_NAME,
+  DAVI_TENANT_DEMO_UNIT,
+} from '../data/daviHistoricalData';
+import {
   BELINDA_BETA_EMAIL,
   db,
   handleFirestoreError,
@@ -262,6 +278,95 @@ function buildSampleBetaClient(workspace: GovernanceWorkspace): ClientAccount {
   };
 }
 
+export function buildDemoHistoryClientAccount(workspace?: Pick<GovernanceWorkspace, 'id' | 'ownerUid' | 'allowedEmails'>): ClientAccount {
+  const roleProfile = CLIENT_ROLE_PROFILES['portfolio-owner'];
+  return {
+    id: DAVI_DEMO_CLIENT_ID,
+    workspaceId: workspace?.id ?? 'sandbox-demo-20y',
+    ownerUid: workspace?.ownerUid ?? 'sandbox',
+    allowedEmails: workspace?.allowedEmails ?? [BELINDA_BETA_EMAIL],
+    clientEmail: DAVI_DEMO_HISTORY_EMAIL,
+    clientName: 'Harborview Portfolio Team',
+    organizationName: DAVI_DEMO_ORG_NAME,
+    clientRoleKey: 'portfolio-owner',
+    assignedDuties: roleProfile.defaultDuties,
+    assetId: 'ENT-001',
+    assetName: 'Davi AI Portfolio Ecosystem',
+    enabledModules: roleProfile.defaultModules,
+    unitAllocation: 240,
+    status: 'Active',
+    onboardedBy: BELINDA_BETA_EMAIL,
+    notes: '20-year historical demo portfolio (2006–2026) attached for Davi Ecosystem testing.',
+  };
+}
+
+export function buildDemoTenantClientAccount(workspace?: Pick<GovernanceWorkspace, 'id' | 'ownerUid' | 'allowedEmails'>): ClientAccount {
+  const roleProfile = CLIENT_ROLE_PROFILES['tenant-resident'];
+  return {
+    id: DAVI_TENANT_DEMO_CLIENT_ID,
+    workspaceId: workspace?.id ?? 'sandbox-demo-20y',
+    ownerUid: workspace?.ownerUid ?? 'sandbox',
+    allowedEmails: workspace?.allowedEmails ?? [BELINDA_BETA_EMAIL],
+    clientEmail: DAVI_TENANT_DEMO_EMAIL,
+    clientName: DAVI_TENANT_DEMO_NAME,
+    organizationName: DAVI_DEMO_ORG_NAME,
+    clientRoleKey: 'tenant-resident',
+    assignedDuties: roleProfile.defaultDuties,
+    assetId: 'ENT-001',
+    assetName: 'Davi AI Portfolio Ecosystem',
+    enabledModules: roleProfile.defaultModules,
+    unitAllocation: 1,
+    status: 'Active',
+    onboardedBy: BELINDA_BETA_EMAIL,
+    notes: `Resident Tenant Portal seat — Harborview Commons Unit ${DAVI_TENANT_DEMO_UNIT} (Lease ${DAVI_TENANT_DEMO_LEASE_ID}).`,
+  };
+}
+
+export function buildDemoLeasingClientAccount(workspace?: Pick<GovernanceWorkspace, 'id' | 'ownerUid' | 'allowedEmails'>): ClientAccount {
+  const roleProfile = CLIENT_ROLE_PROFILES['property-manager'];
+  return {
+    id: DAVI_LEASING_AGENT_CLIENT_ID,
+    workspaceId: workspace?.id ?? 'sandbox-demo-20y',
+    ownerUid: workspace?.ownerUid ?? 'sandbox',
+    allowedEmails: workspace?.allowedEmails ?? [BELINDA_BETA_EMAIL],
+    clientEmail: DAVI_LEASING_AGENT_EMAIL,
+    clientName: `${DAVI_LEASING_AGENT_NAME} (Leasing Agent)`,
+    organizationName: DAVI_DEMO_ORG_NAME,
+    clientRoleKey: 'property-manager',
+    assignedDuties: roleProfile.defaultDuties,
+    assetId: 'ENT-001',
+    assetName: 'Davi AI Portfolio Ecosystem',
+    enabledModules: roleProfile.defaultModules,
+    unitAllocation: 240,
+    status: 'Active',
+    onboardedBy: BELINDA_BETA_EMAIL,
+    notes: 'Leasing Agent seat overseeing Harborview Residential Group leases, renewals, and tenant messaging.',
+  };
+}
+
+export function buildDemoPropertyManagerClientAccount(workspace?: Pick<GovernanceWorkspace, 'id' | 'ownerUid' | 'allowedEmails'>): ClientAccount {
+  const roleProfile = CLIENT_ROLE_PROFILES['property-manager'];
+  const ownerProfile = CLIENT_ROLE_PROFILES['portfolio-owner'];
+  return {
+    id: DAVI_PROPERTY_MANAGER_CLIENT_ID,
+    workspaceId: workspace?.id ?? 'sandbox-demo-20y',
+    ownerUid: workspace?.ownerUid ?? 'sandbox',
+    allowedEmails: workspace?.allowedEmails ?? [BELINDA_BETA_EMAIL],
+    clientEmail: DAVI_PROPERTY_MANAGER_EMAIL,
+    clientName: `${DAVI_PROPERTY_MANAGER_NAME} (Property Manager)`,
+    organizationName: DAVI_DEMO_ORG_NAME,
+    clientRoleKey: 'property-manager',
+    assignedDuties: roleProfile.defaultDuties,
+    assetId: 'ENT-001',
+    assetName: 'Davi AI Portfolio Ecosystem',
+    enabledModules: ownerProfile.defaultModules,
+    unitAllocation: 240,
+    status: 'Active',
+    onboardedBy: BELINDA_BETA_EMAIL,
+    notes: 'Property Manager seat overseeing Harborview Residential Group live tenant queue, maintenance, rent verification, and messaging.',
+  };
+}
+
 export async function ensureUserProfile(user: User): Promise<PartnerName> {
   const profilePath = `users/${user.uid}`;
   const profileRef = doc(db, 'users', user.uid);
@@ -402,7 +507,7 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
           getDocs(query(collection(db, 'workspaces', workspace.id, 'financialEntries'), accessFilter, limit(100))),
           getDocs(query(collection(db, 'workspaces', workspace.id, 'staffAccounts'), accessFilter, limit(1))),
           getDocs(query(collection(db, 'workspaces', workspace.id, 'overseenAssets'), accessFilter, limit(10))),
-          getDocs(query(collection(db, 'clientAccounts'), accessFilter, limit(1))),
+          getDocs(query(collection(db, 'clientAccounts'), accessFilter, limit(50))),
         ]);
 
       const canonicalEntityIds = new Set(INITIAL_ENTITIES.map((e) => e.id));
@@ -636,6 +741,62 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
         hasWrites = true;
       }
 
+      const existingClientIds = new Set(clientsSnap.docs.map((d) => d.id));
+      const existingClientEmails = new Set(
+        clientsSnap.docs.map((d) => normalizeEmail((d.data() as ClientAccount).clientEmail))
+      );
+      if (
+        !existingClientIds.has(DAVI_DEMO_CLIENT_ID) &&
+        !existingClientEmails.has(DAVI_DEMO_HISTORY_EMAIL)
+      ) {
+        const demoHistoryClient = buildDemoHistoryClientAccount(workspace);
+        batch.set(doc(db, 'clientAccounts', demoHistoryClient.id), {
+          ...demoHistoryClient,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        hasWrites = true;
+      }
+
+      if (
+        !existingClientIds.has(DAVI_TENANT_DEMO_CLIENT_ID) &&
+        !existingClientEmails.has(DAVI_TENANT_DEMO_EMAIL)
+      ) {
+        const demoTenantClient = buildDemoTenantClientAccount(workspace);
+        batch.set(doc(db, 'clientAccounts', demoTenantClient.id), {
+          ...demoTenantClient,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        hasWrites = true;
+      }
+
+      if (
+        !existingClientIds.has(DAVI_LEASING_AGENT_CLIENT_ID) &&
+        !existingClientEmails.has(DAVI_LEASING_AGENT_EMAIL)
+      ) {
+        const demoLeasingClient = buildDemoLeasingClientAccount(workspace);
+        batch.set(doc(db, 'clientAccounts', demoLeasingClient.id), {
+          ...demoLeasingClient,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        hasWrites = true;
+      }
+
+      if (
+        !existingClientIds.has(DAVI_PROPERTY_MANAGER_CLIENT_ID) &&
+        !existingClientEmails.has(DAVI_PROPERTY_MANAGER_EMAIL)
+      ) {
+        const demoPmClient = buildDemoPropertyManagerClientAccount(workspace);
+        batch.set(doc(db, 'clientAccounts', demoPmClient.id), {
+          ...demoPmClient,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        hasWrites = true;
+      }
+
       if (hasWrites) {
         await batch.commit();
       }
@@ -729,6 +890,34 @@ export async function seedWorkspaceCollections(workspace: GovernanceWorkspace): 
     const sampleClient = buildSampleBetaClient(workspace);
     batch.set(doc(db, 'clientAccounts', sampleClient.id), {
       ...sampleClient,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    const demoHistoryClient = buildDemoHistoryClientAccount(workspace);
+    batch.set(doc(db, 'clientAccounts', demoHistoryClient.id), {
+      ...demoHistoryClient,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    const demoTenantClient = buildDemoTenantClientAccount(workspace);
+    batch.set(doc(db, 'clientAccounts', demoTenantClient.id), {
+      ...demoTenantClient,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    const demoLeasingClient = buildDemoLeasingClientAccount(workspace);
+    batch.set(doc(db, 'clientAccounts', demoLeasingClient.id), {
+      ...demoLeasingClient,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    const demoPmClient = buildDemoPropertyManagerClientAccount(workspace);
+    batch.set(doc(db, 'clientAccounts', demoPmClient.id), {
+      ...demoPmClient,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });

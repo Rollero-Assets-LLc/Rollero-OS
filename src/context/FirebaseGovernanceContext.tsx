@@ -27,6 +27,16 @@ import {
 } from '../firebase';
 import { mapFirebaseAuthError } from '../utils/accessControl';
 import {
+  isDaviDemoHistoryEmail,
+  isDaviLeasingAgentEmail,
+  isDaviPropertyManagerEmail,
+  isDaviTenantDemoEmail,
+} from '../data/daviHistoricalData';
+import {
+  buildDemoHistoryClientAccount,
+  buildDemoLeasingClientAccount,
+  buildDemoPropertyManagerClientAccount,
+  buildDemoTenantClientAccount,
   cancelStageGateRequest,
   coSignPartnerResolution,
   createClientAccount,
@@ -301,7 +311,22 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
         if (cancelled) return;
 
         const usable = entitlements.filter((c) => c.status !== 'Suspended');
-        if (usable.length === 0) {
+        const fallbackAccount =
+          entitlements.length === 0
+            ? isDaviDemoHistoryEmail(normalizedUserEmail)
+              ? buildDemoHistoryClientAccount()
+              : isDaviTenantDemoEmail(normalizedUserEmail)
+                ? buildDemoTenantClientAccount()
+                : isDaviLeasingAgentEmail(normalizedUserEmail)
+                  ? buildDemoLeasingClientAccount()
+                  : isDaviPropertyManagerEmail(normalizedUserEmail)
+                    ? buildDemoPropertyManagerClientAccount()
+                    : null
+            : null;
+        const effectiveEntitlements =
+          usable.length > 0 ? usable : fallbackAccount ? [fallbackAccount] : [];
+
+        if (effectiveEntitlements.length === 0) {
           await signOut(auth);
           if (!cancelled) {
             setUser(null);
@@ -321,11 +346,24 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
         setUser(nextUser);
         setUserLevel('level-2-client');
         setWorkspace(null);
-        setClientEntitlements(usable);
+        setClientEntitlements(effectiveEntitlements);
         setLoadingData(false);
 
         unsubData = subscribeClientEntitlementsByEmail(normalizedUserEmail, (items) => {
-          setClientEntitlements(items.filter((c) => c.status !== 'Suspended'));
+          const liveUsable = items.filter((c) => c.status !== 'Suspended');
+          if (liveUsable.length > 0) {
+            setClientEntitlements(liveUsable);
+          } else if (items.length === 0 && isDaviDemoHistoryEmail(normalizedUserEmail)) {
+            setClientEntitlements([buildDemoHistoryClientAccount()]);
+          } else if (items.length === 0 && isDaviTenantDemoEmail(normalizedUserEmail)) {
+            setClientEntitlements([buildDemoTenantClientAccount()]);
+          } else if (items.length === 0 && isDaviLeasingAgentEmail(normalizedUserEmail)) {
+            setClientEntitlements([buildDemoLeasingClientAccount()]);
+          } else if (items.length === 0 && isDaviPropertyManagerEmail(normalizedUserEmail)) {
+            setClientEntitlements([buildDemoPropertyManagerClientAccount()]);
+          } else {
+            setClientEntitlements([]);
+          }
         });
       } catch (err) {
         await signOut(auth);

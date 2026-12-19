@@ -129,7 +129,7 @@ test('Staff and client role profiles define valid duties and asset modules', () 
     }
   }
 
-  assert.equal(getClientRoleProfilesForAsset('ENT-001').length, 4);
+  assert.equal(getClientRoleProfilesForAsset('ENT-001').length, 5);
   assert.equal(getClientRoleProfilesForAsset(ROLLERO_NEWS_ASSET_ID).length, 2);
 
   assert.deepEqual(

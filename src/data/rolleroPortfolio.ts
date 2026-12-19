@@ -283,7 +283,11 @@ export const STAFF_ROLE_PROFILES: Record<StaffRoleKey, StaffRoleProfile> = {
 };
 
 export const DAVI_CLIENT_ROLE_PROFILES: Record<
-  'portfolio-owner' | 'property-manager' | 'compliance-finance' | 'maintenance-ops',
+  | 'portfolio-owner'
+  | 'property-manager'
+  | 'compliance-finance'
+  | 'maintenance-ops'
+  | 'tenant-resident',
   ClientRoleProfile
 > = {
   'portfolio-owner': {
@@ -407,6 +411,37 @@ export const DAVI_CLIENT_ROLE_PROFILES: Record<
         title: 'Preventive Capex Calendar',
         detail: 'Recurring asset inspection schedules to reduce emergency repairs.',
         metricLabel: 'Preventive Completion',
+      },
+    ],
+  },
+  'tenant-resident': {
+    key: 'tenant-resident',
+    title: 'Tenant / Resident Portal',
+    shortLabel: 'Tenant / Resident',
+    description:
+      'Resident self-service portal to review lease details, pay monthly rent, submit maintenance requests, and message property management.',
+    defaultModules: ['DAVI-01', 'DAVI-02', 'DAVI-05'],
+    defaultDuties: [
+      'Review active lease term, unit details, and monthly rent balance',
+      'Submit and track maintenance requests for your apartment',
+      'Record monthly rent payments and download payment receipts',
+      'Message Harborview property management with questions or renewal requests',
+    ],
+    focusWorkflows: [
+      {
+        title: 'Online Rent Ledger & Receipts',
+        detail: 'View your full tenancy payment history and record monthly payments.',
+        metricLabel: 'Payment Standing',
+      },
+      {
+        title: 'Maintenance Request Tracking',
+        detail: 'Submit repair tickets and follow live status updates from dispatch.',
+        metricLabel: 'Open Requests',
+      },
+      {
+        title: 'Direct Property Team Messaging',
+        detail: 'Send messages and renewal inquiries straight to management.',
+        metricLabel: 'Active Thread',
       },
     ],
   },

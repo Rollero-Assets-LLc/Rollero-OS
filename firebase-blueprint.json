@@ -377,7 +377,7 @@
         "clientEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
         "clientName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "organizationName": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "clientRoleKey": { "type": "string", "enum": ["portfolio-owner", "property-manager", "compliance-finance", "maintenance-ops", "news-reader", "news-contributor"] },
+        "clientRoleKey": { "type": "string", "enum": ["portfolio-owner", "property-manager", "compliance-finance", "maintenance-ops", "tenant-resident", "news-reader", "news-contributor", "omniflow-supervisor", "omniflow-operator", "relay-director", "relay-editor"] },
         "assignedDuties": { "type": "array", "description": "Bounded list (max 10) of client role operational duties inside the sold software." },
         "assetId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^(ENT|NEWS)-[0-9]{3}$" },
         "assetName": { "type": "string", "minLength": 1, "maxLength": 120 },
@@ -409,6 +409,74 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "DaviTenantRequest": {
+      "title": "DaviTenantRequest",
+      "description": "Maintenance or lease renewal ticket submitted through the Davi Tenant Portal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "propertyId": { "type": "string", "enum": ["PROP-01", "PROP-02", "PROP-03", "PROP-04"] },
+        "propertyName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "leaseId": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "tenantEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "tenantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "details": { "type": "string", "maxLength": 800 },
+        "category": { "type": "string", "enum": ["Plumbing", "HVAC / Mechanical", "Safety / Electrical", "Appliance", "Unit Turn", "Lease Renewal", "General"] },
+        "priority": { "type": "string", "enum": ["Low", "Standard", "High", "Emergency"] },
+        "status": { "type": "string", "enum": ["Submitted", "Scheduled", "In Progress", "Completed"] },
+        "vendor": { "type": "string", "maxLength": 120 },
+        "costUsd": { "type": "number" },
+        "managerNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationName", "propertyId", "propertyName", "unit", "leaseId", "tenantEmail", "tenantName", "title", "details", "category", "priority", "status", "vendor", "costUsd", "managerNote", "createdAt", "updatedAt"]
+    },
+    "DaviTenantPayment": {
+      "title": "DaviTenantPayment",
+      "description": "Rent payment recorded by a resident and verified by Harborview property management.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "propertyId": { "type": "string", "enum": ["PROP-01", "PROP-02", "PROP-03", "PROP-04"] },
+        "propertyName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "leaseId": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "tenantEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "tenantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "period": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$" },
+        "amountUsd": { "type": "number" },
+        "method": { "type": "string", "enum": ["ACH Bank Transfer", "Debit Card", "Check", "Wire"] },
+        "confirmation": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["Paid", "Verified"] },
+        "recordedBy": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationName", "propertyId", "propertyName", "unit", "leaseId", "tenantEmail", "tenantName", "period", "amountUsd", "method", "confirmation", "status", "recordedBy", "createdAt", "updatedAt"]
+    },
+    "DaviTenantMessage": {
+      "title": "DaviTenantMessage",
+      "description": "Two-way message between a resident and Harborview property management.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "leaseId": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "tenantEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "senderEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderRole": { "type": "string", "enum": ["tenant", "manager"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationName", "unit", "leaseId", "tenantEmail", "senderEmail", "senderName", "senderRole", "body", "createdAt"]
     }
   },
   "firestore": {
@@ -455,6 +523,18 @@
     "/clientAccounts/{clientId}": {
       "schema": { "$ref": "#/entities/ClientAccount" },
       "description": "Level 2 client onboarding records scoped strictly to each client's email and assigned product."
+    },
+    "/daviTenantRequests/{reqId}": {
+      "schema": { "$ref": "#/entities/DaviTenantRequest" },
+      "description": "Live maintenance and renewal requests submitted by residents and managed by Harborview property staff."
+    },
+    "/daviTenantPayments/{payId}": {
+      "schema": { "$ref": "#/entities/DaviTenantPayment" },
+      "description": "Live monthly rent payments recorded by residents and verified by Harborview property staff."
+    },
+    "/daviTenantMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/DaviTenantMessage" },
+      "description": "Append-only two-way message thread between residents and Harborview property management."
     }
   }
 }

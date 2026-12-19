@@ -25,8 +25,22 @@ import {
 } from '../types/governance';
 import { resolveNewsAccessPolicy } from '../utils/accessControl';
 import { RolleroNewsPortal } from './news/RolleroNewsPortal';
+import { DaviHistoricalDatabase } from './davi/DaviHistoricalDatabase';
+import { DaviTenantPortal } from './davi/DaviTenantPortal';
 import { OmniFlowDispatchWorkspace } from './products/OmniFlowDispatchWorkspace';
 import { RelayStudioWorkspace } from './products/RelayStudioWorkspace';
+import {
+  DAVI_DEMO_HISTORY_EMAIL,
+  DAVI_LEASING_AGENT_NAME,
+  DAVI_MAINTENANCE_SUPERVISOR_NAME,
+  DAVI_PROPERTY_MANAGER_NAME,
+  DAVI_TENANT_DEMO_NAME,
+  isDaviDemoHistoryEmail,
+  isDaviLeasingAgentEmail,
+  isDaviMaintenanceSupervisorEmail,
+  isDaviPropertyManagerEmail,
+  isDaviTenantDemoEmail,
+} from '../data/daviHistoricalData';
 
 interface ClientPortalShellProps {
   clientEntitlements: ClientAccount[];
@@ -86,10 +100,18 @@ export function ClientPortalShell({
     }
   }, [preferredAssetId, clientEntitlements]);
 
+  const isMaintenanceSupervisor = isDaviMaintenanceSupervisorEmail(userEmail);
   const activeClient = clientEntitlements[selectedClientIndex] ?? clientEntitlements[0];
-  const [previewRoleOverride, setPreviewRoleOverride] = useState<ClientRoleKey | null>(null);
+  const isLeasingAgent = isDaviLeasingAgentEmail(activeClient?.clientEmail);
+  const isPropertyManager = isDaviPropertyManagerEmail(activeClient?.clientEmail);
+  const [previewRoleOverride, setPreviewRoleOverride] = useState<ClientRoleKey | null>(() =>
+    isMaintenanceSupervisor ? 'maintenance-ops' : null
+  );
   const [completedDuties, setCompletedDuties] = useState<Record<string, boolean>>({});
   const [openDaviHelp, setOpenDaviHelp] = useState<string>(DAVI_HELP_ITEMS[0].q);
+  const [staffShowDemoHistory, setStaffShowDemoHistory] = useState<boolean>(
+    () => isMaintenanceSupervisor
+  );
 
   if (!activeClient) {
     return (
@@ -323,8 +345,21 @@ export function ClientPortalShell({
             }
           />
         </main>
+      ) : activeClient.assetId === 'ENT-001' &&
+        (effectiveRoleKey === 'tenant-resident' ||
+          (!isStaffPreview && isDaviTenantDemoEmail(activeClient.clientEmail))) ? (
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto">
+          <DaviTenantPortal
+            tenantEmail={activeClient.clientEmail}
+            tenantName={
+              isDaviTenantDemoEmail(activeClient.clientEmail)
+                ? DAVI_TENANT_DEMO_NAME
+                : activeClient.clientName
+            }
+          />
+        </main>
       ) : (
-      <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1200px] w-full mx-auto space-y-6">
+      <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto space-y-6">
         {/* Role & Duties Summary Strip */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
           <div className="p-5">
@@ -369,6 +404,85 @@ export function ClientPortalShell({
             </button>
           </div>
         </section>
+
+        {/* 20-Year Historical Portfolio Database & Live Tenant Queue */}
+        {isDaviDemoHistoryEmail(activeClient.clientEmail) ||
+        isLeasingAgent ||
+        isPropertyManager ||
+        isMaintenanceSupervisor ||
+        (isStaffPreview && staffShowDemoHistory) ? (
+          <div className="space-y-2">
+            {!isDaviDemoHistoryEmail(activeClient.clientEmail) &&
+              !isLeasingAgent &&
+              !isPropertyManager &&
+              !isMaintenanceSupervisor &&
+              isStaffPreview && (
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setStaffShowDemoHistory(false)}
+                    className="text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                  >
+                    Hide 20-Yr Demo Portfolio
+                  </button>
+                </div>
+              )}
+            <DaviHistoricalDatabase
+              organizationName={activeClient.organizationName}
+              attachedEmail={
+                isDaviDemoHistoryEmail(activeClient.clientEmail) ||
+                isLeasingAgent ||
+                isPropertyManager
+                  ? activeClient.clientEmail
+                  : DAVI_DEMO_HISTORY_EMAIL
+              }
+              operatorEmail={
+                isMaintenanceSupervisor
+                  ? userEmail
+                  : isDaviDemoHistoryEmail(activeClient.clientEmail) ||
+                      isLeasingAgent ||
+                      isPropertyManager
+                    ? activeClient.clientEmail
+                    : userEmail
+              }
+              operatorName={
+                isMaintenanceSupervisor
+                  ? DAVI_MAINTENANCE_SUPERVISOR_NAME
+                  : isPropertyManager
+                    ? DAVI_PROPERTY_MANAGER_NAME
+                    : isLeasingAgent
+                      ? DAVI_LEASING_AGENT_NAME
+                      : isDaviDemoHistoryEmail(activeClient.clientEmail)
+                        ? 'Harborview Portfolio Team'
+                        : activeClient.clientName
+              }
+              initialTab={
+                isMaintenanceSupervisor
+                  ? 'maintenance'
+                  : isPropertyManager
+                    ? 'live'
+                    : isLeasingAgent
+                      ? 'leases'
+                      : 'financials'
+              }
+              focusMaintenance={isMaintenanceSupervisor}
+            />
+          </div>
+        ) : isStaffPreview ? (
+          <section className="bg-white border border-slate-200 rounded-lg px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-slate-600">
+              <span className="font-semibold text-slate-900">20-Year Demo Portfolio (2006–2026):</span>{' '}
+              Attached to client login <span className="font-mono text-slate-800">{DAVI_DEMO_HISTORY_EMAIL}</span>.
+            </div>
+            <button
+              type="button"
+              onClick={() => setStaffShowDemoHistory(true)}
+              className="px-3 py-1.5 text-xs font-medium text-blue-700 border border-blue-200 bg-blue-50 hover:bg-blue-100 rounded-md whitespace-nowrap cursor-pointer self-start sm:self-auto"
+            >
+              Preview 20-Yr Demo Ledger
+            </button>
+          </section>
+        ) : null}
 
         {/* Role-Specific Daily Checklist + Workflows */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">

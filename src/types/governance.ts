@@ -26,6 +26,7 @@ export type ClientRoleKey =
   | 'property-manager'
   | 'compliance-finance'
   | 'maintenance-ops'
+  | 'tenant-resident'
   | 'news-reader'
   | 'news-contributor'
   | 'omniflow-supervisor'
