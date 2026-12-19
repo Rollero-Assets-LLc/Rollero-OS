@@ -552,6 +552,7 @@ function GovernanceShell() {
                   entities={entities}
                   initialStageFilter={portfolioStageFilter}
                   onInspectEntity={(id) => setInspectedEntityId(id)}
+                  onRestoreDefaults={resetBaseline}
                 />
               )}
 

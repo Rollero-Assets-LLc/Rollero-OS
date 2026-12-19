@@ -423,41 +423,69 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
         return false;
       });
 
+      // Always ensure missing canonical software products exist in an isolated batch
+      // so a separate collection error or non-owner delete restriction can never leave the directory empty.
+      const existingEntityIds = new Set(entitiesSnap.docs.map((d) => d.id));
+      const missingCanonicalEntities = INITIAL_ENTITIES.filter(
+        (canonical) => !existingEntityIds.has(canonical.id)
+      );
+      if (missingCanonicalEntities.length > 0) {
+        try {
+          const entitySeedBatch = writeBatch(db);
+          for (const entity of missingCanonicalEntities) {
+            entitySeedBatch.set(doc(db, 'workspaces', workspace.id, 'entities', entity.id), {
+              ...entity,
+              ownerUid: workspace.ownerUid,
+              allowedEmails: workspace.allowedEmails,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+          await entitySeedBatch.commit();
+        } catch (entitySeedError) {
+          console.warn('Unable to seed missing software products:', entitySeedError);
+        }
+      }
+
       if (hasLegacyEntities || staleFinancialDocs.length > 0) {
         try {
-          const deleteBatch = writeBatch(db);
-          let hasDeletes = false;
+          if (isOwner) {
+            const deleteBatch = writeBatch(db);
+            let hasDeletes = false;
 
-          if (hasLegacyEntities) {
-            for (const d of entitiesSnap.docs) {
+            if (hasLegacyEntities) {
+              for (const d of entitiesSnap.docs) {
+                if (!canonicalEntityIds.has(d.id)) {
+                  deleteBatch.delete(d.ref);
+                  hasDeletes = true;
+                }
+              }
+              for (const d of sgrSnap.docs) {
+                const sgr = d.data() as StageGateRequest;
+                if (
+                  !canonicalEntityIds.has(sgr.entityId) ||
+                  ['SGR-104', 'SGR-105', 'SGR-106', 'SGR-107'].includes(d.id)
+                ) {
+                  deleteBatch.delete(d.ref);
+                  hasDeletes = true;
+                }
+              }
+              for (const d of resSnap.docs) {
+                if (d.id === 'RES-2026-09') {
+                  deleteBatch.delete(d.ref);
+                  hasDeletes = true;
+                }
+              }
+            }
+
+            for (const d of staleFinancialDocs) {
               deleteBatch.delete(d.ref);
               hasDeletes = true;
             }
-            for (const d of sgrSnap.docs) {
-              const sgr = d.data() as StageGateRequest;
-              if (
-                !canonicalEntityIds.has(sgr.entityId) ||
-                ['SGR-104', 'SGR-105', 'SGR-106', 'SGR-107'].includes(d.id)
-              ) {
-                deleteBatch.delete(d.ref);
-                hasDeletes = true;
-              }
-            }
-            for (const d of resSnap.docs) {
-              if (d.id === 'RES-2026-09') {
-                deleteBatch.delete(d.ref);
-                hasDeletes = true;
-              }
-            }
-          }
 
-          for (const d of staleFinancialDocs) {
-            deleteBatch.delete(d.ref);
-            hasDeletes = true;
-          }
-
-          if (hasDeletes) {
-            await deleteBatch.commit();
+            if (hasDeletes) {
+              await deleteBatch.commit();
+            }
           }
 
           const seedBatch = writeBatch(db);
@@ -465,13 +493,16 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
 
           if (hasLegacyEntities) {
             for (const entity of INITIAL_ENTITIES) {
-              seedBatch.set(doc(db, 'workspaces', workspace.id, 'entities', entity.id), {
-                ...entity,
-                ownerUid: workspace.ownerUid,
-                allowedEmails: workspace.allowedEmails,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              });
+              if (!existingEntityIds.has(entity.id) || entitiesSnap.docs.find((d) => d.id === entity.id)?.data()?.name !== entity.name) {
+                seedBatch.set(doc(db, 'workspaces', workspace.id, 'entities', entity.id), {
+                  ...entity,
+                  ownerUid: workspace.ownerUid,
+                  allowedEmails: workspace.allowedEmails,
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                });
+                hasMigrationWrites = true;
+              }
             }
             for (const req of INITIAL_STAGE_GATE_REQUESTS) {
               seedBatch.set(doc(db, 'workspaces', workspace.id, 'stageGateRequests', req.id), {
@@ -481,17 +512,20 @@ export async function resolveOrProvisionWorkspace(user: User): Promise<Governanc
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
               });
+              hasMigrationWrites = true;
             }
-            for (const res of INITIAL_RESOLUTIONS) {
-              seedBatch.set(doc(db, 'workspaces', workspace.id, 'partnerResolutions', res.id), {
-                ...res,
-                ownerUid: workspace.ownerUid,
-                allowedEmails: workspace.allowedEmails,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              });
+            if (isOwner) {
+              for (const res of INITIAL_RESOLUTIONS) {
+                seedBatch.set(doc(db, 'workspaces', workspace.id, 'partnerResolutions', res.id), {
+                  ...res,
+                  ownerUid: workspace.ownerUid,
+                  allowedEmails: workspace.allowedEmails,
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                });
+                hasMigrationWrites = true;
+              }
             }
-            hasMigrationWrites = true;
           }
 
           const existingFinIds = new Set(

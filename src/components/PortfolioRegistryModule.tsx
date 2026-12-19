@@ -17,18 +17,37 @@ interface PortfolioRegistryModuleProps {
   entities: PortfolioEntity[];
   initialStageFilter?: LifecycleStage | 'All';
   onInspectEntity: (entityId: string) => void;
+  onRestoreDefaults?: () => Promise<void>;
 }
 
 export function PortfolioRegistryModule({
   entities,
   initialStageFilter = 'All',
   onInspectEntity,
+  onRestoreDefaults,
 }: PortfolioRegistryModuleProps) {
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState<LifecycleStage | 'All'>(initialStageFilter);
   const [platformFilter, setPlatformFilter] = useState<PlatformTarget | 'All'>('All');
   const [externalPlatformFilter, setExternalPlatformFilter] = useState<string>('All');
   const [standingFilter, setStandingFilter] = useState<GovernanceStanding | 'All'>('All');
+  const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+
+  async function handleRestore() {
+    if (!onRestoreDefaults) return;
+    setRestoreError(null);
+    setRestoring(true);
+    try {
+      await onRestoreDefaults();
+    } catch (err) {
+      setRestoreError(
+        err instanceof Error ? err.message : 'Unable to load default software products.'
+      );
+    } finally {
+      setRestoring(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -171,8 +190,38 @@ export function PortfolioRegistryModule({
             <tbody className="divide-y divide-slate-200 text-sm">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 px-4 text-center text-sm text-slate-500">
-                    No operating LLCs match the active search or platform filters.
+                  <td colSpan={8} className="py-12 px-6 text-center">
+                    {entities.length === 0 ? (
+                      <div className="max-w-md mx-auto space-y-3">
+                        <div className="font-display text-base font-semibold text-slate-900">
+                          No software products loaded yet
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">
+                          Your workspace directory is currently empty. Click below to restore the 4
+                          default Rollero software products (Davi Ecosystem, ClarityStem, HivePilot,
+                          and OmniFlow).
+                        </p>
+                        {restoreError && (
+                          <div className="p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">
+                            {restoreError}
+                          </div>
+                        )}
+                        {onRestoreDefaults && (
+                          <button
+                            type="button"
+                            disabled={restoring}
+                            onClick={() => void handleRestore()}
+                            className="inline-flex items-center px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-md cursor-pointer"
+                          >
+                            {restoring ? 'Loading products...' : 'Load Default Software Products (4)'}
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-sm text-slate-500">
+                        No software products match the active search or platform filters.
+                      </span>
+                    )}
                   </td>
                 </tr>
               ) : (
