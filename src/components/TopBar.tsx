@@ -25,6 +25,7 @@ const MODULE_TITLES: Record<GovernanceModuleId, string> = {
   'capital-partners': 'Budgets & Partner Decisions',
   financials: 'Financials & P&L',
   'audit-trail': 'Activity Log',
+  help: 'How-To & Help',
 };
 
 export function TopBar({

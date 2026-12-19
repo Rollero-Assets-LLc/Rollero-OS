@@ -2,12 +2,13 @@ import { GovernanceModuleId } from '../types/governance';
 
 export type MarketingPageId =
   | 'overview'
+  | 'rollero-os'
   | 'about'
   | 'davi-ecosystem'
   | 'omni-flow'
   | 'relay-studio'
-  | 'rollero-os'
-  | 'rollero-news';
+  | 'rollero-news'
+  | 'contact';
 
 export type PortalProjectTarget =
   | 'rollero-news'
@@ -266,6 +267,8 @@ const QUERY_SLUG_TO_ROUTE: Record<string, DomainRouteId> = {
 const PATH_SEGMENT_TO_PAGE: Record<string, MarketingPageId> = {
   about: 'about',
   'about-us': 'about',
+  contact: 'contact',
+  'contact-us': 'contact',
   rolleromagazine: 'rollero-news',
   'rollero-magazine': 'rollero-news',
   'rollero-news': 'rollero-news',

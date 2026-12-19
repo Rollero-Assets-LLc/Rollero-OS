@@ -4,6 +4,7 @@ import {
   Building2,
   FileCheck2,
   GitBranch,
+  HelpCircle,
   History,
   Layers,
   Newspaper,
@@ -66,6 +67,7 @@ const NAV_GROUPS: {
       { id: 'capital-partners', label: 'Budgets & Decisions', icon: Scale },
       { id: 'financials', label: 'Financials & P&L', icon: BarChart3 },
       { id: 'audit-trail', label: 'Activity Log', icon: History },
+      { id: 'help', label: 'How-To & Help', icon: HelpCircle },
     ],
   },
 ];

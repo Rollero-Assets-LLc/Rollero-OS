@@ -18,6 +18,7 @@ import { PortalProjectTarget, PROJECT_DOMAIN_CONFIGS } from '../utils/domainRout
 
 interface AuthGateProps {
   onSignIn: (email: string, password: string, mode: UserAccessLevel) => Promise<void>;
+  onSignInWithGoogle?: (mode: UserAccessLevel) => Promise<void>;
   onActivateAccount: (
     email: string,
     password: string,
@@ -80,6 +81,7 @@ const CLIENT_STEPS = [
 
 export function AuthGate({
   onSignIn,
+  onSignInWithGoogle,
   onActivateAccount,
   onResetPassword,
   onResendVerification,
@@ -102,6 +104,18 @@ export function AuthGate({
   const [showPassword, setShowPassword] = useState(false);
   const [localValidation, setLocalValidation] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  async function handleGoogleClick() {
+    if (!onSignInWithGoogle) return;
+    setLocalValidation(null);
+    setGoogleLoading(true);
+    try {
+      await onSignInWithGoogle(loginLevel);
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
 
   function switchLevel(nextLevel: UserAccessLevel) {
     setLoginLevel(nextLevel);
@@ -276,6 +290,47 @@ export function AuthGate({
               </div>
             ) : (
               <>
+                {onSignInWithGoogle && authMode !== 'reset' && (
+                  <div className="mb-4 space-y-3">
+                    <button
+                      type="button"
+                      disabled={googleLoading || submitting}
+                      onClick={() => void handleGoogleClick()}
+                      className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-medium text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 rounded-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-700"
+                    >
+                      <svg
+                        className="w-4 h-4 shrink-0"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill="#4285F4"
+                          d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.11A12 12 0 0 0 12 24z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28V6.61H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4-3.11z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.11C6.22 6.87 8.87 4.76 12 4.76z"
+                        />
+                      </svg>
+                      <span>{googleLoading ? 'Opening Google...' : 'Continue with Google'}</span>
+                    </button>
+
+                    <div className="flex items-center gap-3 text-[11px] text-slate-400">
+                      <span className="flex-1 border-t border-slate-200" />
+                      <span>or continue with email</span>
+                      <span className="flex-1 border-t border-slate-200" />
+                    </div>
+                  </div>
+                )}
+
                 <form onSubmit={handleSubmit} className="space-y-3.5">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">

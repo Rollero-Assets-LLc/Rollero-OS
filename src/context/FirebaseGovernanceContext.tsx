@@ -1,9 +1,11 @@
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   User,
 } from 'firebase/auth';
@@ -98,6 +100,7 @@ interface FirebaseGovernanceContextValue {
     password: string,
     mode: UserAccessLevel
   ) => Promise<void>;
+  signInWithGoogle: (mode: UserAccessLevel) => Promise<void>;
   activateAccountWithEmailPassword: (
     email: string,
     password: string,
@@ -384,6 +387,48 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
     },
     []
   );
+
+  const signInWithGoogle = useCallback(async (mode: UserAccessLevel = 'level-1-governing') => {
+    setAuthError(null);
+    setAuthNotice(null);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      const cred = await signInWithPopup(auth, provider);
+      const email = normalizeEmail(cred.user.email);
+      if (mode === 'level-1-governing' && !isAuthorizedCorporateEmail(email)) {
+        await signOut(auth);
+        setAuthError(
+          `"${cred.user.email}" is not an @${CORPORATE_DOMAIN} staff account. Clients should switch to Client Portal and try again.`
+        );
+        return;
+      }
+      if (mode === 'level-2-client' && isAuthorizedCorporateEmail(email)) {
+        await signOut(auth);
+        setAuthError(
+          `@${CORPORATE_DOMAIN} and staff accounts must sign in under Rollero Staff (Level 1).`
+        );
+      }
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/popup-blocked') {
+        setAuthError('Browser blocked the Google sign-in popup. Allow popups for this site and try again.');
+        return;
+      }
+      if (code === 'auth/operation-not-allowed') {
+        setAuthError('Google Sign-In is not enabled in Firebase Authentication yet. Enable Google under Sign-in method.');
+        return;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError('This domain is not yet listed under Firebase Authentication → Settings → Authorized domains.');
+        return;
+      }
+      setAuthError(mapFirebaseAuthError(err));
+    }
+  }, []);
 
   const activateAccountWithEmailPassword = useCallback(
     async (email: string, password: string, mode: UserAccessLevel = 'level-1-governing') => {
@@ -731,6 +776,7 @@ export function FirebaseGovernanceProvider({ children }: { children: ReactNode }
         clientEntitlements,
         auditEvents,
         signInWithEmailPassword,
+        signInWithGoogle,
         activateAccountWithEmailPassword,
         sendPasswordReset,
         resendVerificationEmail,

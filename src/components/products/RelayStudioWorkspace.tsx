@@ -46,6 +46,14 @@ interface StudioPost {
 
 const INITIAL_CATEGORIES: CategoryQueue[] = [
   {
+    id: 'cat_rollero_os_launch',
+    name: 'Rollero OS Launch',
+    description: 'Plain-English promos, animated walkthrough clips, and competitor comparisons promoting Rollero OS.',
+    shareNextMode: 'fifo',
+    weeklyTarget: 4,
+    isPaused: false,
+  },
+  {
     id: 'cat_evergreen_craft',
     name: 'Evergreen Craft & Insights',
     description: 'Deep-dive essays on industrial design, tactile workspace hardware, and material craft.',
@@ -72,6 +80,46 @@ const INITIAL_CATEGORIES: CategoryQueue[] = [
 ];
 
 const INITIAL_POSTS: StudioPost[] = [
+  {
+    id: 'POST-101',
+    title: 'Rollero OS · One Calm Hub Walkthrough',
+    platform: 'LinkedIn',
+    category: 'Rollero OS Launch',
+    status: 'Scheduled',
+    scheduledSlot: 'Mon 09:00 AM',
+    copy: 'Most growing businesses run out of 5 disconnected tools. Rollero OS brings live project tracking, owner approvals, budgets, and separate client portals into one calm workspace. Watch the 24s walkthrough: www.rolleroassets.com/rollero-os',
+    imageUrl: '/src/assets/images/rollero_os_scene_founder_1797657077040.jpg',
+  },
+  {
+    id: 'POST-102',
+    title: 'Rollero OS · Release Approvals Checklist',
+    platform: 'X',
+    category: 'Rollero OS Launch',
+    status: 'Scheduled',
+    scheduledSlot: 'Tue 10:30 AM',
+    copy: 'Stop shipping before owners sign off. Rollero OS holds every release until IP ownership, security checks, and partner approvals are checked off—with a timestamped log. See how: www.rolleroassets.com/rollero-os',
+    imageUrl: '/src/assets/images/rollero_os_scene_approval_1797657076295.jpg',
+  },
+  {
+    id: 'POST-103',
+    title: 'Rollero OS · Onboard Clients in 2 Minutes',
+    platform: 'Instagram',
+    category: 'Rollero OS Launch',
+    status: 'Draft',
+    scheduledSlot: 'Wed 11:30 AM',
+    copy: 'Onboard a new client with their work email—without ever exposing your internal company spreadsheets. Each client gets their own clean portal with just their assigned software.',
+    imageUrl: '/src/assets/images/rollero_os_scene_client_1797657076145.jpg',
+  },
+  {
+    id: 'POST-104',
+    title: 'Rollero OS · Know Profit Before Quarter-End',
+    platform: 'LinkedIn',
+    category: 'Rollero OS Launch',
+    status: 'Draft',
+    scheduledSlot: 'Thu 02:00 PM',
+    copy: 'Track monthly budget caps, sales, and expenses right next to your live products. Download clean CSV reports anytime for your bookkeeper or partner review. Demo: www.rolleroassets.com/contact',
+    imageUrl: '/src/assets/images/rollero_os_scene_finance_1797657076987.jpg',
+  },
   {
     id: 'POST-201',
     title: 'Precision Machining & Desk Acoustics',

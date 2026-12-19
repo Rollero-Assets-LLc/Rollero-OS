@@ -11,12 +11,13 @@ interface LandingHeaderProps {
 
 const NAV_ITEMS: { id: MarketingPageId; label: string }[] = [
   { id: 'overview', label: 'Overview' },
-  { id: 'about', label: 'About Us' },
-  { id: 'davi-ecosystem', label: 'Davi Ecosystem' },
-  { id: 'omni-flow', label: 'OmniFlow' },
-  { id: 'relay-studio', label: 'Relay Studio' },
   { id: 'rollero-os', label: 'Rollero OS' },
+  { id: 'davi-ecosystem', label: 'Davi Ecosystem' },
+  { id: 'relay-studio', label: 'Relay Studio' },
   { id: 'rollero-news', label: 'Rollero Magazine' },
+  { id: 'omni-flow', label: 'OmniFlow' },
+  { id: 'about', label: 'About Us' },
+  { id: 'contact', label: 'Contact Us' },
 ];
 
 export function LandingHeader({
@@ -36,7 +37,7 @@ export function LandingHeader({
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Zone 1: Single-element wordmark */}
         <button
           type="button"
@@ -46,9 +47,9 @@ export function LandingHeader({
           ROLLERO Assets
         </button>
 
-        {/* Zone 2: Horizontal navigation links across the top on desktop & wide previews */}
+        {/* Zone 2: Horizontal navigation links across the top (Rollero OS before About Us + Contact Us) */}
         <nav
-          className="hidden min-[960px]:flex items-center gap-4 lg:gap-5"
+          className="hidden min-[1080px]:flex items-center gap-4 xl:gap-5"
           aria-label="Primary marketing navigation"
         >
           {NAV_ITEMS.map((item) => (
@@ -75,12 +76,12 @@ export function LandingHeader({
         </div>
       </div>
 
-      {/* Narrow-viewport horizontal strip across the top (replaces hamburger dropdown) */}
+      {/* Narrow-viewport horizontal strip across the top (no dropdown menu) */}
       <nav
-        className="min-[960px]:hidden border-t border-slate-200 bg-slate-50/90 px-4 sm:px-6"
+        className="min-[1080px]:hidden border-t border-slate-200 bg-slate-50/90 px-4 sm:px-6"
         aria-label="Primary marketing links"
       >
-        <div className="max-w-[1200px] mx-auto flex items-center md:justify-center gap-4 sm:gap-5 py-2.5 overflow-x-auto">
+        <div className="max-w-[1280px] mx-auto flex items-center md:justify-center gap-4 sm:gap-5 py-2.5 overflow-x-auto">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}

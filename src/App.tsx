@@ -7,6 +7,7 @@ import { ClientPortalShell } from './components/ClientPortalShell';
 import { EntityInspectorDrawer } from './components/EntityInspectorDrawer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FinancialsModule } from './components/FinancialsModule';
+import { HelpAndHowToModule } from './components/HelpAndHowToModule';
 import { IpComplianceModule } from './components/IpComplianceModule';
 import { PublicSiteShell } from './components/marketing/PublicSiteShell';
 import { OnboardingAndAssetsModule } from './components/OnboardingAndAssetsModule';
@@ -24,12 +25,24 @@ import {
   useFirebaseGovernance,
 } from './context/FirebaseGovernanceContext';
 import {
+  CLIENT_ROLE_PROFILES,
+  INITIAL_DAVI_SUBMODULES,
   OMNIFLOW_ASSET_ID,
   RELAY_STUDIO_ASSET_ID,
   RELAY_STUDIO_SUBMODULES,
   ROLLERO_NEWS_ASSET_ID,
+  ROLLERO_NEWS_SUBMODULES,
+  OMNIFLOW_SUBMODULES,
 } from './data/rolleroPortfolio';
-import { GovernanceModuleId, LifecycleStage, PortfolioEntity } from './types/governance';
+import {
+  ClientAccount,
+  ClientRoleKey,
+  DaviSubmodule,
+  GovernanceModuleId,
+  LifecycleStage,
+  OverseenAsset,
+  PortfolioEntity,
+} from './types/governance';
 import { resolveNewsAccessPolicy } from './utils/accessControl';
 import {
   getPortalProjectFromPage,
@@ -58,6 +71,79 @@ function downloadCsv(filename: string, headers: string[], rows: string[][]) {
   URL.revokeObjectURL(url);
 }
 
+type StandaloneProductKey = 'davi-ecosystem' | 'omni-flow' | 'relay-studio' | 'rollero-news';
+
+function isStandaloneProduct(target: PortalProjectTarget | null): target is StandaloneProductKey {
+  return (
+    target === 'davi-ecosystem' ||
+    target === 'omni-flow' ||
+    target === 'relay-studio' ||
+    target === 'rollero-news'
+  );
+}
+
+function buildStaffStandaloneAccount(
+  product: StandaloneProductKey,
+  userEmail: string,
+  daviModules: DaviSubmodule[],
+  overseenAssets: OverseenAsset[]
+): ClientAccount {
+  const specs: Record<
+    StandaloneProductKey,
+    { assetId: string; assetName: string; roleKey: ClientRoleKey; modules: string[]; units: number }
+  > = {
+    'davi-ecosystem': {
+      assetId: 'ENT-001',
+      assetName: 'Davi AI Portfolio Ecosystem',
+      roleKey: 'portfolio-owner',
+      modules: (daviModules.length ? daviModules : INITIAL_DAVI_SUBMODULES).map((m) => m.id),
+      units: 1000,
+    },
+    'omni-flow': {
+      assetId: OMNIFLOW_ASSET_ID,
+      assetName: 'OmniFlow Dispatch',
+      roleKey: 'omniflow-supervisor',
+      modules: OMNIFLOW_SUBMODULES.map((m) => m.id),
+      units: 42,
+    },
+    'relay-studio': {
+      assetId: RELAY_STUDIO_ASSET_ID,
+      assetName: 'Relay Studio (HivePilot)',
+      roleKey: 'relay-director',
+      modules: RELAY_STUDIO_SUBMODULES.map((m) => m.id),
+      units: 4,
+    },
+    'rollero-news': {
+      assetId: ROLLERO_NEWS_ASSET_ID,
+      assetName: 'Rollero Magazine',
+      roleKey: 'news-contributor',
+      modules: ROLLERO_NEWS_SUBMODULES.map((m) => m.id),
+      units: 1,
+    },
+  };
+  const spec = specs[product];
+  const asset = overseenAssets.find((a) => a.entityId === spec.assetId);
+  const roleProfile = CLIENT_ROLE_PROFILES[spec.roleKey];
+  return {
+    id: `standalone-${product}`,
+    workspaceId: 'staff-standalone',
+    ownerUid: 'staff',
+    allowedEmails: [userEmail],
+    clientEmail: userEmail,
+    clientName: 'ROLLERO Staff Operator',
+    organizationName: asset?.name ?? spec.assetName,
+    clientRoleKey: spec.roleKey,
+    assignedDuties: roleProfile.defaultDuties,
+    assetId: spec.assetId,
+    assetName: spec.assetName,
+    enabledModules: spec.modules,
+    unitAllocation: spec.units,
+    status: 'Active',
+    onboardedBy: userEmail,
+    notes: 'Standalone product launch session.',
+  };
+}
+
 function GovernanceShell() {
   const {
     user,
@@ -83,6 +169,7 @@ function GovernanceShell() {
     clientEntitlements,
     auditEvents,
     signInWithEmailPassword,
+    signInWithGoogle,
     activateAccountWithEmailPassword,
     sendPasswordReset,
     resendVerificationEmail,
@@ -137,6 +224,9 @@ function GovernanceShell() {
   const [activeSurface, setActiveSurface] = useState<'public' | 'portal'>(
     initialDomain.initialSurface
   );
+  const [standaloneProduct, setStandaloneProduct] = useState<StandaloneProductKey | null>(
+    isStandaloneProduct(initialDomain.portalTarget) ? initialDomain.portalTarget : null
+  );
 
   useEffect(() => {
     const config = getProjectDomainConfigForPage(activePage);
@@ -146,6 +236,11 @@ function GovernanceShell() {
   function handleOpenPortal(targetProject?: PortalProjectTarget | null) {
     const resolvedTarget = targetProject ?? getPortalProjectFromPage(activePage);
     setPortalProject(resolvedTarget);
+    if (isStandaloneProduct(resolvedTarget)) {
+      setStandaloneProduct(resolvedTarget);
+    } else {
+      setStandaloneProduct(null);
+    }
     const config = PROJECT_DOMAIN_CONFIGS[resolvedTarget ?? 'landing'];
     setActiveModule(config.portalModule);
     setActiveSurface('portal');
@@ -188,6 +283,7 @@ function GovernanceShell() {
     return (
       <AuthGate
         onSignIn={signInWithEmailPassword}
+        onSignInWithGoogle={signInWithGoogle}
         onActivateAccount={activateAccountWithEmailPassword}
         onResetPassword={sendPasswordReset}
         onResendVerification={resendVerificationEmail}
@@ -232,12 +328,50 @@ function GovernanceShell() {
         daviModules={daviModules}
         overseenAssets={overseenAssets}
         daviAsset={daviAsset}
+        preferredAssetId={previewClientAccount.assetId}
         userEmail={user.email ?? 'Staff'}
         isStaffPreview={true}
         onExitPreview={() => setPreviewClientAccount(null)}
         onOpenPublicSite={() => setActiveSurface('public')}
         onSignOut={async () => {
           await signOutUser();
+          setActiveSurface('public');
+        }}
+      />
+    );
+  }
+
+  if (standaloneProduct) {
+    const daviAsset = overseenAssets.find((a) => a.entityId === 'ENT-001');
+    const targetConfig = PROJECT_DOMAIN_CONFIGS[standaloneProduct];
+    const standaloneAccount = buildStaffStandaloneAccount(
+      standaloneProduct,
+      user.email ?? 'staff@rolleroassets.com',
+      daviModules,
+      overseenAssets
+    );
+    return (
+      <ClientPortalShell
+        clientEntitlements={[standaloneAccount]}
+        daviModules={daviModules}
+        overseenAssets={overseenAssets}
+        daviAsset={daviAsset}
+        preferredAssetId={standaloneAccount.assetId}
+        userEmail={user.email ?? 'Staff'}
+        isStaffPreview={true}
+        standaloneLabel={targetConfig.softwareTitle}
+        onSwitchToRolleroOs={() => {
+          setStandaloneProduct(null);
+          setPortalProject('rollero-os');
+          setActiveModule('overview');
+        }}
+        onOpenPublicSite={() => {
+          setActivePage(targetConfig.marketingPage);
+          setActiveSurface('public');
+        }}
+        onSignOut={async () => {
+          await signOutUser();
+          setStandaloneProduct(null);
           setActiveSurface('public');
         }}
       />
@@ -565,6 +699,23 @@ function GovernanceShell() {
 
               {activeModule === 'audit-trail' && (
                 <AuditTrailModule events={auditEvents} onExportAuditCsv={handleExportAuditCsv} />
+              )}
+
+              {activeModule === 'help' && (
+                <HelpAndHowToModule
+                  onNavigateModule={handleNavigateModule}
+                  onOpenPublicSite={(page) => {
+                    if (page) {
+                      setActivePage(page);
+                      setPortalProject(getPortalProjectFromPage(page));
+                    }
+                    setActiveSurface('public');
+                  }}
+                  onOpenStandaloneProduct={(product) => {
+                    setPortalProject(product);
+                    setStandaloneProduct(product);
+                  }}
+                />
               )}
             </>
           )}

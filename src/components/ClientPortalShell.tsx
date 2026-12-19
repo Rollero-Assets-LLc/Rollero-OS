@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
-  ExternalLink,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
   Layers,
   ShieldCheck,
 } from 'lucide-react';
 import {
   CLIENT_ROLE_PROFILES,
-  DAVI_APP_URL,
   getClientRoleProfilesForAsset,
   INITIAL_DAVI_SUBMODULES,
   OMNIFLOW_ASSET_ID,
@@ -35,10 +36,27 @@ interface ClientPortalShellProps {
   preferredAssetId?: string;
   userEmail: string;
   isStaffPreview: boolean;
+  standaloneLabel?: string;
   onExitPreview?: () => void;
+  onSwitchToRolleroOs?: () => void;
   onOpenPublicSite: () => void;
   onSignOut: () => void;
 }
+
+const DAVI_HELP_ITEMS = [
+  {
+    q: 'How do I check off daily work inside Davi?',
+    a: 'Click any duty inside Today’s Checklist to mark it done. Use the Role dropdown (when previewing as staff) to see different checklists for Portfolio Owners, Property Managers, Compliance & Finance, and Maintenance Ops.',
+  },
+  {
+    q: 'How do I switch between Davi and Rollero OS?',
+    a: 'Staff members can click "Switch to Rollero OS" in the dark top bar to return to the full portfolio governance hub (budgets, release approvals, and client onboarding). Client logins only see their own Davi workspace.',
+  },
+  {
+    q: 'How do I add more Davi modules for an organization?',
+    a: 'Inside Rollero OS, open Onboarding & Clients, edit the client seat, and toggle any combination of DAVI-01 through DAVI-06 modules.',
+  },
+];
 
 export function ClientPortalShell({
   clientEntitlements,
@@ -48,7 +66,9 @@ export function ClientPortalShell({
   preferredAssetId,
   userEmail,
   isStaffPreview,
+  standaloneLabel,
   onExitPreview,
+  onSwitchToRolleroOs,
   onOpenPublicSite,
   onSignOut,
 }: ClientPortalShellProps) {
@@ -69,6 +89,7 @@ export function ClientPortalShell({
   const activeClient = clientEntitlements[selectedClientIndex] ?? clientEntitlements[0];
   const [previewRoleOverride, setPreviewRoleOverride] = useState<ClientRoleKey | null>(null);
   const [completedDuties, setCompletedDuties] = useState<Record<string, boolean>>({});
+  const [openDaviHelp, setOpenDaviHelp] = useState<string>(DAVI_HELP_ITEMS[0].q);
 
   if (!activeClient) {
     return (
@@ -147,18 +168,28 @@ export function ClientPortalShell({
       {isStaffPreview && (
         <div className="bg-slate-900 text-white px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-blue-300">Client Preview</span>
+            <span className="font-semibold text-blue-300">
+              {standaloneLabel ? `${standaloneLabel} · Standalone` : 'Client Preview'}
+            </span>
             <span className="text-slate-400" aria-hidden="true">
               ·
             </span>
             <span>
-              Viewing portal as <span className="font-mono">{activeClient.clientEmail}</span>
+              {standaloneLabel ? (
+                <>
+                  Signed in as <span className="font-mono">{userEmail}</span>
+                </>
+              ) : (
+                <>
+                  Viewing portal as <span className="font-mono">{activeClient.clientEmail}</span>
+                </>
+              )}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor="preview-client-role" className="text-slate-300">
-              Preview Role:
+              Role View:
             </label>
             <select
               id="preview-client-role"
@@ -172,14 +203,14 @@ export function ClientPortalShell({
                 </option>
               ))}
             </select>
-            {onExitPreview && (
+            {(onSwitchToRolleroOs || onExitPreview) && (
               <button
                 type="button"
-                onClick={onExitPreview}
-                className="inline-flex items-center gap-1 px-3 py-1 bg-white text-slate-900 font-medium rounded hover:bg-slate-100 whitespace-nowrap"
+                onClick={onSwitchToRolleroOs ?? onExitPreview}
+                className="inline-flex items-center gap-1 px-3 py-1 bg-white text-slate-900 font-medium rounded hover:bg-slate-100 whitespace-nowrap cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Back to Rollero OS</span>
+                <span>{standaloneLabel ? 'Switch to Rollero OS' : 'Back to Rollero OS'}</span>
               </button>
             )}
           </div>
@@ -329,15 +360,13 @@ export function ClientPortalShell({
                 {activeClient.status}
               </div>
             </div>
-            <a
-              href={activeAsset?.productionUrl || daviAsset?.productionUrl || DAVI_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
+            <button
+              type="button"
+              onClick={onOpenPublicSite}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap cursor-pointer"
             >
-              <span>Open Davi Workspace</span>
-              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-            </a>
+              <span>Davi Product Page</span>
+            </button>
           </div>
         </section>
 
@@ -445,6 +474,43 @@ export function ClientPortalShell({
                 <p className="text-xs text-slate-600 leading-relaxed">{mod.scope}</p>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* Built-in How-To & Help Section */}
+        <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 flex items-center gap-2">
+            <HelpCircle className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
+            <h2 className="font-display text-base font-semibold text-slate-900">
+              How-To &amp; Help inside Davi
+            </h2>
+          </div>
+          <div className="divide-y divide-slate-200">
+            {DAVI_HELP_ITEMS.map((item) => {
+              const isOpen = openDaviHelp === item.q;
+              return (
+                <div key={item.q}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenDaviHelp(isOpen ? '' : item.q)}
+                    className="w-full px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-slate-50 cursor-pointer"
+                  >
+                    <span className="text-sm font-medium text-slate-900">{item.q}</span>
+                    {isOpen ? (
+                      <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                    )}
+                  </button>
+                  {isOpen && (
+                    <p className="px-6 pb-4 text-xs text-slate-600 leading-relaxed max-w-[78ch]">
+                      {item.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       </main>

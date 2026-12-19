@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ClientAccount, OverseenAsset, UserAccessLevel } from '../../types/governance';
 import { getPortalProjectFromPage, PortalProjectTarget } from '../../utils/domainRouting';
 import { AboutUsPage } from './AboutUsPage';
+import { ContactUsPage } from './ContactUsPage';
 import { DaviEcosystemPage } from './DaviEcosystemPage';
 import { HomeLandingPage } from './HomeLandingPage';
 import { LandingHeader, MarketingPageId } from './LandingHeader';
@@ -112,6 +113,7 @@ export function PublicSiteShell({
             onOpenOnboarding={onOpenOnboarding ?? (() => onOpenPortal('rollero-news'))}
           />
         )}
+        {activePage === 'contact' && <ContactUsPage onNavigatePage={handleNavigatePage} />}
       </main>
 
       <footer className="bg-white border-t border-slate-200">
@@ -133,10 +135,10 @@ export function PublicSiteShell({
             </button>
             <button
               type="button"
-              onClick={() => handleNavigatePage('about')}
+              onClick={() => handleNavigatePage('rollero-os')}
               className="hover:text-slate-900"
             >
-              About Us
+              Rollero OS
             </button>
             <button
               type="button"
@@ -147,13 +149,6 @@ export function PublicSiteShell({
             </button>
             <button
               type="button"
-              onClick={() => handleNavigatePage('omni-flow')}
-              className="hover:text-slate-900"
-            >
-              OmniFlow
-            </button>
-            <button
-              type="button"
               onClick={() => handleNavigatePage('relay-studio')}
               className="hover:text-slate-900"
             >
@@ -161,17 +156,31 @@ export function PublicSiteShell({
             </button>
             <button
               type="button"
-              onClick={() => handleNavigatePage('rollero-os')}
-              className="hover:text-slate-900"
-            >
-              Rollero OS
-            </button>
-            <button
-              type="button"
               onClick={() => handleNavigatePage('rollero-news')}
               className="hover:text-slate-900"
             >
               Rollero Magazine
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigatePage('omni-flow')}
+              className="hover:text-slate-900"
+            >
+              OmniFlow
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigatePage('about')}
+              className="hover:text-slate-900"
+            >
+              About Us
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigatePage('contact')}
+              className="hover:text-slate-900"
+            >
+              Contact Us
             </button>
             <button
               type="button"

@@ -89,6 +89,14 @@ test('resolveDomainContext supports clean path routing like www.rolleroassets.co
   const aboutPath = resolveDomainContext('www.rolleroassets.com', '', '/about');
   assert.equal(aboutPath.routeId, 'landing');
   assert.equal(aboutPath.initialPage, 'about');
+
+  const contactPath = resolveDomainContext('www.rolleroassets.com', '', '/contact');
+  assert.equal(contactPath.routeId, 'landing');
+  assert.equal(contactPath.initialPage, 'contact');
+
+  const contactUsPath = resolveDomainContext('www.rolleroassets.com', '', '/contact-us');
+  assert.equal(contactUsPath.routeId, 'landing');
+  assert.equal(contactUsPath.initialPage, 'contact');
 });
 
 test('isRollereoCustomDomain, page helpers, and 5-site rolleroos registry cover all canonical domains cleanly', () => {

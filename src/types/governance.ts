@@ -10,7 +10,8 @@ export type GovernanceModuleId =
   | 'rollero-news'
   | 'omni-flow'
   | 'relay-studio'
-  | 'audit-trail';
+  | 'audit-trail'
+  | 'help';
 
 export type UserAccessLevel = 'level-1-governing' | 'level-2-client';
 
